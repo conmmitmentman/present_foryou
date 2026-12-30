@@ -901,6 +901,9 @@
           <p class="text-[11px] font-bold text-emerald-300 mb-1">生成された専用リンク</p>
           <input id="generatedUrlInput" type="text" readonly
             class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 text-xs text-slate-200 border border-slate-700 font-mono">
+          <p class="mt-1.5 text-[11px] text-slate-300 leading-snug">
+            入力内容はこのページに保存されません。名前とメッセージは専用リンクの中に入るので、リンクを知っている人は読めます。
+          </p>
           <p id="localUrlWarning" class="hidden mt-1.5 text-[11px] text-amber-300 leading-snug">
             ※今はプレビュー/ローカル環境のため、LINEで友達が開くにはこのHTMLファイルを「Netlify Drop」や「GitHub Pages」などの無料サイトに置いてURL化してください。
           </p>
@@ -2011,7 +2014,8 @@
         if (state.pinZodiac) params.set('eto', state.pinZodiac);
       }
 
-      const finalUrl = `${base}?${params.toString()}`;
+      // # より後ろはサーバーに送信されないため、名前や本文を ? ではなく # に入れる
+      const finalUrl = `${base}#${params.toString()}`;
       document.getElementById('generatedUrlInput').value = finalUrl;
 
       // ローカルファイル・srcdocなどのプレビュー環境なら親切な警告表示
@@ -2098,7 +2102,7 @@
     // URLパラメータの読み込み
     function loadParamsFromUrl() {
       try {
-        const params = new URLSearchParams(window.location.search);
+        const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search); // ? は以前のリンク用
         const mode = params.get('mode');
         if (mode === 'newyear' || mode === 'birthday') {
           state.mode = mode;
@@ -2123,6 +2127,8 @@
     // 10. 初期化
     // =========================================================
     window.addEventListener('resize', resizeFxCanvas);
+    // # だけの変更では再読み込みされないため、同じタブで別のリンクを開いたとき用
+    window.addEventListener('hashchange', () => window.location.reload());
 
     window.addEventListener('load', () => {
       resizeFxCanvas();
