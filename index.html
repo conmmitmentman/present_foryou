@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>サプライズお祝いカード｜誕生日＆謹賀新年 十二支スペシャル</title>
+
+  <!-- OGP意識のメタ情報（URL共有時の案内） -->
+  <meta name="description" content="タップすると飛び出すサプライズ演出！誕生日カードと十二支みんなが勢ぞろいする新年カード。">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tone.js（外部音声ファイル不使用のサウンド生成ライブラリ） -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- Google Fonts（丸ゴシック・上品な明朝体・ポップな英字） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================
+       ベース＆テーマ設定
+    ============================ */
+    :root {
+      --font-sans: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
+      --font-serif: 'Shippori Mincho', 'Yu Mincho', serif;
+      --font-pop: 'Fredoka', 'Zen Maru Gothic', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .font-serif-jp { font-family: var(--font-serif); }
+    .font-pop { font-family: var(--font-pop); }
+
+    /* 誕生日モード背景 */
+    .theme-birthday {
+      --theme-bg: radial-gradient(circle at 20% 20%, #4a1d6e 0%, #1b1138 48%, #0e0921 100%);
+      color: #fff;
+    }
+
+    /* 新年モード背景（和モダン漆黒・藍・臙脂＆金） */
+    .theme-newyear {
+      --theme-bg: radial-gradient(circle at 50% 10%, #5c1218 0%, #2b090e 45%, #120507 100%);
+      color: #fef3c7;
+    }
+
+    /* 和紙・ドット模様のさりげない質感 */
+    .bg-pattern-washi {
+      background-image:
+        radial-gradient(rgba(251, 191, 36, 0.14) 1px, transparent 1px),
+        radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        var(--theme-bg);
+      background-size: 36px 36px, 36px 36px, 100% 100%;
+      background-position: 0 0, 18px 18px, 0 0;
+    }
+
+    .bg-pattern-party {
+      background-image:
+        radial-gradient(rgba(244, 114, 182, 0.18) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(250, 204, 21, 0.14) 1.5px, transparent 1.5px),
+        var(--theme-bg);
+      background-size: 40px 40px, 40px 40px, 100% 100%;
+      background-position: 0 0, 20px 20px, 0 0;
+    }
+
+    /* フルスクリーン演出用キャンバス */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* ============================
+       カスタムアニメーション
+    ============================ */
+    /* プレゼントの揺れ */
+    @keyframes giftWobble {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      15% { transform: rotate(-5deg) scale(1.03); }
+      30% { transform: rotate(5deg) scale(1.05); }
+      45% { transform: rotate(-3deg) scale(1.02); }
+      60% { transform: rotate(3deg) scale(1.01); }
+      75% { transform: rotate(0deg) scale(1); }
+    }
+    .animate-gift {
+      animation: giftWobble 2.2s ease-in-out infinite;
+    }
+
+    /* 蓋がポンッと飛ぶ */
+    @keyframes lidFly {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      40% { transform: translateY(-130px) rotate(-18deg) scale(1.1); opacity: 1; }
+      100% { transform: translateY(-280px) rotate(-45deg) scale(0.7); opacity: 0; }
+    }
+    .animate-lid-fly {
+      animation: lidFly 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* ぽよんっと出現 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.6) translateY(30px); }
+      65% { opacity: 1; transform: scale(1.05) translateY(-6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.7s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    /* ふわり浮かぶ */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    /* キラキラ光沢文字 */
+    @keyframes shimmerText {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    .text-shimmer-gold {
+      background: linear-gradient(90deg, #fde68a 0%, #ffffff 30%, #f59e0b 55%, #fef08a 80%, #fde68a 100%);
+      background-size: 200% auto;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: shimmerText 3.8s linear infinite;
+    }
+
+    .text-shimmer-party {
+      background: linear-gradient(90deg, #f9a8d4 0%, #fef08a 28%, #a5f3fc 58%, #f472b6 84%, #f9a8d4 100%);
+      background-size: 200% auto;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: shimmerText 3.4s linear infinite;
+    }
+
+    /* ロウソクの炎揺れ */
+    @keyframes flameFlicker {
+      0%, 100% { transform: scaleY(1) scaleX(1) rotate(-2deg); }
+      25% { transform: scaleY(1.12) scaleX(0.92) rotate(2deg); }
+      50% { transform: scaleY(0.94) scaleX(1.06) rotate(-1deg); }
+      75% { transform: scaleY(1.08) scaleX(0.95) rotate(3deg); }
+    }
+    .candle-flame {
+      transform-origin: center bottom;
+      animation: flameFlicker 0.65s ease-in-out infinite;
+    }
+
+    /* ロウソク消えた後の煙 */
+    @keyframes smokeRise {
+      0% { opacity: 0.7; transform: translateY(0) scale(0.6); }
+      100% { opacity: 0; transform: translateY(-42px) scale(2); }
+    }
+    .smoke-puff {
+      animation: smokeRise 1.3s ease-out forwards;
+    }
+
+    /* おみくじ筒を振る */
+    @keyframes omikujiShake {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      15% { transform: rotate(-16deg) translateY(-6px); }
+      30% { transform: rotate(16deg) translateY(2px); }
+      45% { transform: rotate(-14deg) translateY(-8px); }
+      60% { transform: rotate(14deg) translateY(0); }
+      75% { transform: rotate(-10deg) translateY(-5px); }
+      90% { transform: rotate(8deg) translateY(-2px); }
+    }
+    .animate-omikuji {
+      animation: omikujiShake 0.85s ease-in-out;
+    }
+
+    /* ふすま扉の開閉 */
+    .shoji-door {
+      transition: transform 1.05s cubic-bezier(0.77, 0, 0.175, 1);
+    }
+    .shoji-open-left {
+      transform: translateX(-105%);
+    }
+    .shoji-open-right {
+      transform: translateX(105%);
+    }
+
+    /* 脈打つ誘導ボタン */
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.65); }
+      70% { box-shadow: 0 0 0 18px rgba(251, 191, 36, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+    }
+    .btn-pulse-gold {
+      animation: pulseRing 2s infinite;
+    }
+
+    /* 和風縦書き風おみくじ */
+    .vertical-jp {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+    }
+
+    /* ボタンスタイル */
+    .arcade-btn {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .arcade-btn:active {
+      transform: scale(0.95) translateY(2px);
+    }
+
+    /* 干支カードのホバー＆タップ感 */
+    .zodiac-card {
+      transition: transform 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .zodiac-card:hover {
+      transform: translateY(-5px) scale(1.03);
+    }
+    .zodiac-card:active {
+      transform: scale(0.96);
+    }
+
+    /* ガラス風パネル */
+    .glass-dark {
+      background: rgba(20, 12, 34, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .glass-washi {
+      background: rgba(45, 10, 14, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    /* 太陽の回転後光 */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spinSlow 24s linear infinite;
+    }
+
+    /* スクロールバー非表示補助（内側用） */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+
+<body class="theme-birthday bg-pattern-party relative min-h-screen flex flex-col">
+
+  <!-- フルスクリーン演出Canvas（紙吹雪・花火・風船・金箔） -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- トップ固定ナビゲーション -->
+  <header id="topHeader" class="fixed top-0 left-0 right-0 z-50 px-3 pt-3 pb-2 pointer-events-none">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2 pointer-events-auto">
+
+      <!-- モード切替タブ（受取専用時は控えめに表示） -->
+      <div id="modeSwitcher" class="flex items-center p-1 rounded-full bg-black/45 backdrop-blur-md border border-white/20 shadow-lg">
+        <button id="tabBirthday" type="button" onclick="switchMode('birthday')"
+          class="arcade-btn px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all bg-gradient-to-r from-pink-500 to-amber-400 text-white shadow">
+          <span>🎂</span>
+          <span>誕生日</span>
+        </button>
+        <button id="tabNewYear" type="button" onclick="switchMode('newyear')"
+          class="arcade-btn px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all text-white/80 hover:text-white">
+          <span>🎍</span>
+          <span>新年・十二支</span>
+        </button>
+      </div>
+
+      <!-- 右端コントロール：音ON/OFF・LINE送信リンク作成 -->
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" type="button" onclick="toggleSound()" aria-label="サウンド切替"
+          class="arcade-btn w-10 h-10 rounded-full bg-black/45 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-lg hover:bg-black/60">
+          <!-- アイコンはJSで差し替え -->
+          <span id="soundIcon" class="text-lg">🔊</span>
+        </button>
+        <button id="openShareBtn" type="button" onclick="openShareModal()"
+          class="arcade-btn px-3 sm:px-4 h-10 rounded-full bg-gradient-to-r from-emerald-500 to-green-500 border border-emerald-200/40 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg hover:brightness-110">
+          <!-- LINE風吹き出しSVG -->
+          <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+            <path d="M12 2C6.48 2 2 5.79 2 10.46c0 4.18 3.55 7.68 8.35 8.34.33.07.77.22.88.5.1.26.07.66.03.92l-.14.84c-.04.25-.2.99.87.54 1.07-.45 5.76-3.39 7.86-5.8C21.35 14.07 22 12.35 22 10.46 22 5.79 17.52 2 12 2z"/>
+          </svg>
+          <span id="shareBtnLabel" class="hidden sm:inline">LINEで贈る</span>
+          <span class="sm:hidden">贈る</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =================================================================
+       メインコンテンツ領域
+  ================================================================== -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-20 pb-14 relative z-20 flex flex-col">
+
+    <!-- ==========================================
+         ① 誕生日サプライズ・ビュー
+    =========================================== -->
+    <section id="birthdayView" class="w-full flex-1 flex flex-col items-center justify-center">
+
+      <!-- 開封前のサプライズ・カバー -->
+      <div id="bdayCover" class="w-full flex flex-col items-center justify-center py-8 sm:py-12 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pink-500/20 border border-pink-300/40 text-pink-200 text-xs sm:text-sm font-bold mb-6 animate-float">
+          <span>✨</span>
+          <span id="bdayTeaserText">あなた宛の特別なプレゼントが届いています</span>
+          <span>✨</span>
+        </div>
+
+        <!-- タップ可能な立体風プレゼントボックス（Inline SVG） -->
+        <button type="button" onclick="openBirthdayGift()" aria-label="プレゼントを開ける"
+          class="group relative focus:outline-none cursor-pointer my-2 p-2">
+          <!-- 光る背景オーラ -->
+          <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-pink-500/40 via-amber-300/30 to-purple-500/40 blur-3xl scale-125 group-hover:scale-150 transition-transform duration-500"></div>
+
+          <div id="giftBoxWrapper" class="relative w-56 h-56 sm:w-64 sm:h-64 animate-gift flex items-center justify-center">
+            <svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-[0_20px_35px_rgba(236,72,153,0.45)]">
+              <defs>
+                <linearGradient id="boxGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#f472b6"/>
+                  <stop offset="55%" stop-color="#db2777"/>
+                  <stop offset="100%" stop-color="#9d174d"/>
+                </linearGradient>
+                <linearGradient id="lidGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fb7185"/>
+                  <stop offset="100%" stop-color="#be185d"/>
+                </linearGradient>
+                <linearGradient id="ribbonGold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="50%" stop-color="#facc15"/>
+                  <stop offset="100%" stop-color="#ca8a04"/>
+                </linearGradient>
+              </defs>
+
+              <!-- 影 -->
+              <ellipse cx="110" cy="196" rx="74" ry="12" fill="rgba(0,0,0,0.38)"/>
+
+              <!-- ボックス本体 -->
+              <g id="giftBody">
+                <rect x="42" y="96" width="136" height="96" rx="14" fill="url(#boxGrad)" stroke="#fbcfe8" stroke-width="2"/>
+                <!-- 縦リボン -->
+                <rect x="96" y="96" width="28" height="96" fill="url(#ribbonGold)"/>
+                <!-- 立体シャドウ -->
+                <rect x="42" y="96" width="136" height="14" fill="rgba(0,0,0,0.18)"/>
+                <!-- きらめき星 -->
+                <circle cx="66" cy="126" r="3" fill="#fef08a" opacity="0.7"/>
+                <circle cx="154" cy="164" r="3.5" fill="#fef08a" opacity="0.7"/>
+                <circle cx="74" cy="168" r="2" fill="#ffffff" opacity="0.6"/>
+              </g>
+
+              <!-- ボックスの蓋（開封時に飛ぶ！） -->
+              <g id="giftLid">
+                <!-- リボン結び目ループ（左） -->
+                <path d="M110 66 C80 28, 46 42, 64 68 C74 82, 98 74, 110 66 Z" fill="url(#ribbonGold)" stroke="#fef9c3" stroke-width="2"/>
+                <!-- リボン結び目ループ（右） -->
+                <path d="M110 66 C140 28, 174 42, 156 68 C146 82, 122 74, 110 66 Z" fill="url(#ribbonGold)" stroke="#fef9c3" stroke-width="2"/>
+                <!-- 蓋本体 -->
+                <rect x="32" y="68" width="156" height="34" rx="10" fill="url(#lidGrad)" stroke="#fbcfe8" stroke-width="2"/>
+                <!-- 蓋リボン -->
+                <rect x="96" y="68" width="28" height="34" fill="url(#ribbonGold)"/>
+                <!-- 結び目中央 -->
+                <circle cx="110" cy="66" r="11" fill="#facc15" stroke="#fef9c3" stroke-width="2.5"/>
+              </g>
+            </svg>
+          </div>
+        </button>
+
+        <button type="button" onclick="openBirthdayGift()"
+          class="arcade-btn btn-pulse-gold mt-6 px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 text-purple-950 font-black text-base sm:text-lg shadow-[0_8px_25px_rgba(250,204,21,0.45)] flex items-center gap-2">
+          <span>🎁</span>
+          <span>タップして開けてみる！</span>
+        </button>
+
+        <p class="mt-4 text-xs text-purple-200/75">※音が鳴る仕掛けがあります（右上でON/OFF可能）</p>
+      </div>
+
+      <!-- 開封後のサプライズ・ステージ -->
+      <div id="bdayContent" class="hidden w-full flex flex-col items-center text-center animate-pop-in">
+        <!-- メイン見出しカード -->
+        <div class="w-full glass-dark rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden border border-pink-300/35">
+          <!-- 上部キラキラバッジ -->
+          <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-gradient-to-r from-pink-500/30 to-amber-400/30 border border-amber-200/40 text-amber-200 text-xs sm:text-sm font-bold mb-3">
+            <span>🎉</span>
+            <span class="font-pop tracking-wider">HAPPY BIRTHDAY</span>
+            <span>🎉</span>
+          </div>
+
+          <!-- 名前＆お祝いタイトル -->
+          <h1 class="text-3xl sm:text-5xl font-black leading-tight tracking-tight mb-2">
+            <span id="bdayRecipientDisplay" class="text-shimmer-party block">大切なあなたへ</span>
+            <span class="text-white text-2xl sm:text-3xl mt-1 block">お誕生日おめでとう！</span>
+          </h1>
+
+          <!-- 年齢バッジ（指定時のみ表示） -->
+          <div id="bdayAgeBadge" class="hidden inline-flex items-center gap-1.5 mt-2 px-4 py-1 rounded-full bg-amber-400 text-purple-950 font-black text-sm shadow-md">
+            <span>👑</span>
+            <span id="bdayAgeText">祝 20歳</span>
+          </div>
+
+          <!-- カスタムメッセージ -->
+          <div class="mt-5 p-4 sm:p-5 rounded-2xl bg-white/10 border border-white/15 max-w-xl mx-auto">
+            <p id="bdayMessageDisplay" class="text-sm sm:text-base leading-relaxed text-pink-50 whitespace-pre-line font-medium">
+              いつも笑顔をありがとう！
+              素敵な1年になりますように。
+              おいしいものをいっぱい食べて、最高にハッピーな誕生日を過ごしてね🎂✨
+            </p>
+            <p id="bdaySenderDisplay" class="mt-3 text-right text-xs sm:text-sm font-bold text-amber-300">
+              — 心を込めて
+            </p>
+          </div>
+
+          <!-- インタラクティブ・バースデーケーキ -->
+          <div class="mt-7 flex flex-col items-center">
+            <p id="candleInstruction" class="text-xs sm:text-sm font-bold text-amber-200 bg-black/35 px-4 py-1.5 rounded-full border border-amber-300/30 mb-3">
+              🕯️ ケーキをタップしてロウソクの火を吹き消そう！
+            </p>
+
+            <button id="cakeButton" type="button" onclick="blowOutCandles()" aria-label="ロウソクを吹き消す"
+              class="relative w-56 h-52 sm:w-64 sm:h-56 focus:outline-none cursor-pointer transition-transform active:scale-95">
+              <svg viewBox="0 0 240 210" class="w-full h-full drop-shadow-[0_12px_25px_rgba(0,0,0,0.5)]">
+                <!-- お皿 -->
+                <ellipse cx="120" cy="186" rx="98" ry="16" fill="#e2e8f0"/>
+                <ellipse cx="120" cy="183" rx="92" ry="12" fill="#ffffff"/>
+                <!-- 下段ケーキ -->
+                <rect x="40" y="128" width="160" height="54" rx="12" fill="#fde68a" stroke="#f59e0b" stroke-width="2"/>
+                <path d="M40 144 Q60 162 80 144 T120 144 T160 144 T200 144 L200 128 Q200 118 188 118 L52 118 Q40 118 40 128 Z" fill="#fff1f2"/>
+                <!-- イチゴ飾り下段 -->
+                <circle cx="65" cy="126" r="7" fill="#f43f5e"/>
+                <circle cx="120" cy="128" r="7" fill="#f43f5e"/>
+                <circle cx="175" cy="126" r="7" fill="#f43f5e"/>
+                <!-- 上段ケーキ -->
+                <rect x="64" y="82" width="112" height="44" rx="10" fill="#fbcfe8" stroke="#f472b6" stroke-width="2"/>
+                <path d="M64 95 Q80 110 96 95 T128 95 T160 95 T176 95 L176 82 Q176 74 166 74 L74 74 Q64 74 64 82 Z" fill="#ffffff"/>
+                <!-- チョコスプレー -->
+                <rect x="85" y="84" width="6" height="2.5" rx="1" fill="#facc15" transform="rotate(20 85 84)"/>
+                <rect x="115" y="82" width="6" height="2.5" rx="1" fill="#38bdf8" transform="rotate(-15 115 82)"/>
+                <rect x="148" y="85" width="6" height="2.5" rx="1" fill="#f43f5e" transform="rotate(30 148 85)"/>
+
+                <!-- ロウソク3本 -->
+                <g id="candlesGroup">
+                  <!-- 左ロウソク -->
+                  <rect x="85" y="42" width="10" height="36" rx="3" fill="#60a5fa"/>
+                  <line x1="85" y1="50" x2="95" y2="56" stroke="#fff" stroke-width="2" opacity="0.6"/>
+                  <line x1="85" y1="62" x2="95" y2="68" stroke="#fff" stroke-width="2" opacity="0.6"/>
+                  <line x1="90" y1="36" x2="90" y2="42" stroke="#1e293b" stroke-width="2"/>
+                  <!-- 中央ロウソク -->
+                  <rect x="115" y="34" width="10" height="44" rx="3" fill="#f472b6"/>
+                  <line x1="115" y1="44" x2="125" y2="50" stroke="#fff" stroke-width="2" opacity="0.6"/>
+                  <line x1="115" y1="56" x2="125" y2="62" stroke="#fff" stroke-width="2" opacity="0.6"/>
+                  <line x1="120" y1="28" x2="120" y2="34" stroke="#1e293b" stroke-width="2"/>
+                  <!-- 右ロウソク -->
+                  <rect x="145" y="42" width="10" height="36" rx="3" fill="#34d399"/>
+                  <line x1="145" y1="50" x2="155" y2="56" stroke="#fff" stroke-width="2" opacity="0.6"/>
+                  <line x1="145" y1="62" x2="155" y2="68" stroke="#fff" stroke-width="2" opacity="0.6"/>
+                  <line x1="150" y1="36" x2="150" y2="42" stroke="#1e293b" stroke-width="2"/>
+
+                  <!-- 炎グループ（消すときはhidden） -->
+                  <g id="flamesLayer">
+                    <path class="candle-flame" style="transform-origin: 90px 36px" d="M90 16 C97 26 96 36 90 37 C84 36 83 26 90 16 Z" fill="#facc15"/>
+                    <path class="candle-flame" style="transform-origin: 90px 36px" d="M90 23 C93 29 93 35 90 35 C87 35 87 29 90 23 Z" fill="#fff7ed"/>
+
+                    <path class="candle-flame" style="transform-origin: 120px 28px" d="M120 7 C127 18 126 28 120 29 C114 28 113 18 120 7 Z" fill="#facc15"/>
+                    <path class="candle-flame" style="transform-origin: 120px 28px" d="M120 15 C123 21 123 27 120 27 C117 27 117 21 120 15 Z" fill="#fff7ed"/>
+
+                    <path class="candle-flame" style="transform-origin: 150px 36px" d="M150 16 C157 26 156 36 150 37 C144 36 143 26 150 16 Z" fill="#facc15"/>
+                    <path class="candle-flame" style="transform-origin: 150px 36px" d="M150 23 C153 29 153 35 150 35 C147 35 147 29 150 23 Z" fill="#fff7ed"/>
+                  </g>
+
+                  <!-- 消した後の煙 -->
+                  <g id="smokeLayer" class="hidden">
+                    <circle class="smoke-puff" cx="90" cy="34" r="6" fill="rgba(226,232,240,0.75)"/>
+                    <circle class="smoke-puff" cx="120" cy="26" r="7" fill="rgba(226,232,240,0.75)"/>
+                    <circle class="smoke-puff" cx="150" cy="34" r="6" fill="rgba(226,232,240,0.75)"/>
+                  </g>
+                </g>
+              </svg>
+            </button>
+
+            <!-- 吹き消した後の隠しメッセージ -->
+            <div id="wishBanner" class="hidden mt-3 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400/25 via-pink-500/25 to-purple-500/25 border border-amber-300/50 text-amber-100 font-bold text-sm sm:text-base animate-pop-in">
+              🌟 願いごとがきっと叶いますように！拍手パチパチ〜！👏✨
+            </div>
+          </div>
+        </div>
+
+        <!-- お祝いアクションボタン列（外側に配置・操作しやすく） -->
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3 w-full">
+          <button type="button" onclick="launchBirthdayBurst()"
+            class="arcade-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 border border-pink-200/40 text-white font-bold text-sm shadow-lg flex items-center gap-2">
+            <span>🎊</span>
+            <span>クラッカーを鳴らす</span>
+          </button>
+          <button type="button" onclick="launchBalloons()"
+            class="arcade-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 border border-sky-200/40 text-white font-bold text-sm shadow-lg flex items-center gap-2">
+            <span>🎈</span>
+            <span>風船を飛ばす</span>
+          </button>
+          <button type="button" onclick="relightOrCloseBirthday()"
+            class="arcade-btn px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-sm shadow-lg flex items-center gap-2">
+            <span>🎁</span>
+            <span>もう一度箱から開ける</span>
+          </button>
+        </div>
+
+        <!-- サプライズ導線 -->
+        <p class="mt-5 text-xs text-purple-200/70">画面の好きなところをタップしてもキラキラが出ます✨</p>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         ② 新年サプライズ＆十二支ビュー
+    =========================================== -->
+    <section id="newyearView" class="hidden w-full flex-1 flex flex-col items-center justify-center">
+
+      <!-- 開封前の紅白水引ふすまカバー -->
+      <div id="nyCover" class="w-full flex flex-col items-center justify-center py-6 sm:py-10 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-300/50 text-amber-200 text-xs sm:text-sm font-bold mb-6 animate-float">
+          <span>🎍</span>
+          <span id="nyTeaserText">新春のお祝い状と十二支が届きました</span>
+          <span>🎍</span>
+        </div>
+
+        <!-- ふすま＆水引カード -->
+        <button type="button" onclick="openNewYearCard()" aria-label="新年のカードを開く"
+          class="group relative w-full max-w-sm h-80 sm:h-96 rounded-3xl overflow-hidden shadow-[0_25px_55px_rgba(0,0,0,0.65)] border-2 border-amber-300/70 cursor-pointer focus:outline-none">
+          <!-- 中の初日の出チラ見せ -->
+          <div class="absolute inset-0 bg-gradient-to-b from-amber-300 via-orange-400 to-red-700 flex items-center justify-center">
+            <span class="text-white font-serif-jp text-3xl font-extrabold tracking-widest">迎春</span>
+          </div>
+
+          <!-- 左扉 -->
+          <div id="shojiLeft" class="shoji-door absolute inset-y-0 left-0 w-1/2 bg-gradient-to-br from-[#fefce8] via-[#fef3c7] to-[#fde68a] border-r border-amber-600/40 flex items-center justify-end">
+            <div class="w-full h-full opacity-20 bg-[repeating-linear-gradient(0deg,#b45309_0,#b45309_1px,transparent_1px,transparent_36px)]"></div>
+          </div>
+
+          <!-- 右扉 -->
+          <div id="shojiRight" class="shoji-door absolute inset-y-0 right-0 w-1/2 bg-gradient-to-bl from-[#fefce8] via-[#fef3c7] to-[#fde68a] border-l border-amber-600/40 flex items-center justify-start">
+            <div class="w-full h-full opacity-20 bg-[repeating-linear-gradient(0deg,#b45309_0,#b45309_1px,transparent_1px,transparent_36px)]"></div>
+          </div>
+
+          <!-- 中央の水引＆賀正ラベル -->
+          <div id="mizuhikiOverlay" class="absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-none transition-opacity duration-300">
+            <!-- 紅白紐ライン -->
+            <div class="w-full h-2.5 bg-gradient-to-r from-red-600 via-white to-red-600 absolute top-1/2 -translate-y-1/2 shadow"></div>
+            <div class="w-2.5 h-full bg-gradient-to-b from-red-600 via-white to-red-600 absolute left-1/2 -translate-x-1/2 shadow"></div>
+
+            <!-- 金縁の封緘バッジ -->
+            <div class="relative w-32 h-32 rounded-full bg-gradient-to-br from-red-700 to-red-900 border-4 border-amber-300 shadow-2xl flex flex-col items-center justify-center group-hover:scale-105 transition-transform">
+              <span class="font-serif-jp text-amber-200 text-xs tracking-[0.25em] mb-0.5">賀正</span>
+              <span id="nyCoverYear" class="font-serif-jp text-3xl font-extrabold text-shimmer-gold leading-none">2027</span>
+              <span id="nyCoverEto" class="text-[11px] font-bold text-amber-100 mt-1 tracking-widest">未年・十二支</span>
+            </div>
+          </div>
+        </button>
+
+        <button type="button" onclick="openNewYearCard()"
+          class="arcade-btn btn-pulse-gold mt-7 px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-red-950 font-black text-base sm:text-lg shadow-[0_8px_25px_rgba(245,158,11,0.45)] flex items-center gap-2">
+          <span>🌅</span>
+          <span>タップして初日の出を見る！</span>
+        </button>
+        <p class="mt-4 text-xs text-amber-200/75">十二支みんながお祝い＆おみくじ付き！</p>
+      </div>
+
+      <!-- 開封後の新年コンテンツ -->
+      <div id="nyContent" class="hidden w-full flex flex-col items-center animate-pop-in space-y-6">
+
+        <!-- 初日の出＆富士山ヘッダーカード -->
+        <div class="w-full rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-300/60 relative bg-gradient-to-b from-[#3b0b12] via-[#7f1d1d] to-[#b45309]">
+          <!-- 回転する後光＋太陽＋富士山 SVGシーン -->
+          <div class="relative w-full h-44 sm:h-52 overflow-hidden flex items-center justify-center">
+            <!-- 回転光線 -->
+            <svg viewBox="0 0 300 300" class="absolute -bottom-24 w-96 h-96 opacity-25 animate-spin-slow pointer-events-none">
+              <g fill="#fef08a">
+                <polygon points="150,150 135,0 165,0"/>
+                <polygon points="150,150 220,10 245,25"/>
+                <polygon points="150,150 285,75 295,105"/>
+                <polygon points="150,150 300,150 295,180"/>
+                <polygon points="150,150 265,245 240,265"/>
+                <polygon points="150,150 165,300 135,300"/>
+                <polygon points="150,150 60,265 35,245"/>
+                <polygon points="150,150 5,180 0,150"/>
+                <polygon points="150,150 15,105 25,75"/>
+                <polygon points="150,150 55,25 80,10"/>
+              </g>
+            </svg>
+
+            <!-- 太陽＆富士山＆雲 SVG -->
+            <svg viewBox="0 0 400 180" preserveAspectRatio="xMidYMax slice" class="absolute inset-0 w-full h-full">
+              <defs>
+                <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="65%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#dc2626"/>
+                </radialGradient>
+                <linearGradient id="fujiGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1e3a8a"/>
+                  <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+              </defs>
+              <!-- 初日の出 -->
+              <circle cx="200" cy="112" r="58" fill="url(#sunGlow)"/>
+              <!-- 富士山 -->
+              <path d="M55 180 L165 82 Q200 72 235 82 L345 180 Z" fill="url(#fujiGrad)"/>
+              <!-- 雪冠 -->
+              <path d="M165 82 Q200 72 235 82 L252 104 L232 98 L216 112 L200 96 L184 112 L168 98 L148 104 Z" fill="#fefce8"/>
+              <!-- 金の和雲 -->
+              <path d="M12 146 Q35 128 64 140 Q88 124 118 144 Q130 148 122 156 L10 156 Z" fill="#fef3c7" opacity="0.9"/>
+              <path d="M276 132 Q305 112 336 126 Q362 110 390 132 L390 144 L274 144 Z" fill="#fef3c7" opacity="0.9"/>
+            </svg>
+
+            <!-- 上部見出し -->
+            <div class="relative z-10 text-center px-4 -mt-6">
+              <p id="nyYearBadge" class="inline-block px-3.5 py-0.5 rounded-full bg-red-950/75 border border-amber-300/60 text-amber-200 text-xs font-bold tracking-widest mb-1.5">
+                2027年・未年（丁未）
+              </p>
+              <h1 class="font-serif-jp text-3xl sm:text-5xl font-extrabold text-shimmer-gold drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] tracking-[0.12em]">
+                謹賀新年
+              </h1>
+            </div>
+          </div>
+
+          <!-- メッセージ本体 -->
+          <div class="bg-[#1b070a]/92 px-5 sm:px-8 py-6 text-center border-t border-amber-300/40">
+            <h2 class="text-lg sm:text-2xl font-bold text-amber-200">
+              <span id="nyRecipientDisplay" class="text-white">大切なあなたへ</span>
+              <span class="block sm:inline sm:ml-2 text-base sm:text-xl text-amber-300">あけましておめでとうございます！</span>
+            </h2>
+            <p id="nyMessageDisplay" class="mt-3 text-sm sm:text-base leading-relaxed text-amber-50/95 max-w-xl mx-auto whitespace-pre-line">
+              旧年中は大変お世話になりました。
+              新しい一年が、笑顔と幸運にあふれた素晴らしい年になりますように。
+              今年もどうぞよろしくお願いします！
+            </p>
+            <p id="nySenderDisplay" class="mt-3 text-right text-xs sm:text-sm font-bold text-amber-300">
+              — 元旦
+            </p>
+          </div>
+        </div>
+
+        <!-- 十二支 大絵馬ギャラリー -->
+        <div class="w-full glass-washi rounded-3xl p-5 sm:p-6 shadow-2xl">
+          <div class="text-center mb-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-bold mb-2">
+              <span>🐾</span>
+              <span>タップして開運メッセージを見る</span>
+              <span>🐾</span>
+            </div>
+            <h3 class="font-serif-jp text-2xl sm:text-3xl font-extrabold text-amber-100">
+              十二支 <span class="text-amber-300">大集合</span>
+            </h3>
+            <p class="text-xs sm:text-sm text-amber-100/80 mt-1">
+              各干支をタップすると、かわいいイラスト拡大・生まれ年・2027年の開運ヒントが出ます！
+            </p>
+          </div>
+
+          <!-- 12体グリッド（スマホ3列・タブレット4列） -->
+          <div id="zodiacGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
+            <!-- JSで12干支SVGカードを自動生成 -->
+          </div>
+        </div>
+
+        <!-- 初詣おみくじコーナー -->
+        <div class="w-full glass-washi rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-5">
+          <div class="text-center sm:text-left">
+            <span class="inline-block px-2.5 py-0.5 rounded bg-red-700/80 border border-amber-300/50 text-amber-200 text-xs font-bold mb-1.5">
+              新春運だめし
+            </span>
+            <h3 class="font-serif-jp text-xl sm:text-2xl font-extrabold text-amber-100">初詣おみくじを引く</h3>
+            <p class="text-xs sm:text-sm text-amber-100/80 mt-1">
+              レアな「超大吉」が出るかも…！？ 今年の運勢をチェックしよう。
+            </p>
+          </div>
+
+          <button id="omikujiBtn" type="button" onclick="drawOmikuji()"
+            class="arcade-btn shrink-0 px-6 py-4 rounded-2xl bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border-2 border-yellow-100 text-red-950 font-black shadow-[0_8px_20px_rgba(245,158,11,0.4)] flex items-center gap-3">
+            <!-- おみくじ筒 SVG -->
+            <svg id="omikujiTube" viewBox="0 0 48 64" class="w-8 h-10 shrink-0">
+              <polygon points="10,12 38,12 42,20 42,54 34,60 14,60 6,54 6,20" fill="#991b1b" stroke="#fef08a" stroke-width="2"/>
+              <line x1="24" y1="2" x2="24" y2="14" stroke="#fde68a" stroke-width="4" stroke-linecap="round"/>
+              <rect x="14" y="24" width="20" height="26" rx="3" fill="#fef3c7"/>
+              <text x="24" y="42" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="900">運</text>
+            </svg>
+            <div class="text-left leading-tight">
+              <span class="block text-sm sm:text-base">シャカシャカ振る</span>
+              <span class="block text-[11px] font-bold opacity-80">タップで結果発表！</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- 新年アクションボタン列 -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button type="button" onclick="launchNewYearFireworks()"
+            class="arcade-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-red-600 to-amber-600 border border-amber-200/40 text-white font-bold text-sm shadow-lg flex items-center gap-2">
+            <span>🎆</span>
+            <span>打ち上げ花火</span>
+          </button>
+          <button type="button" onclick="launchGoldConfetti()"
+            class="arcade-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 border border-yellow-100/50 text-red-950 font-bold text-sm shadow-lg flex items-center gap-2">
+            <span>✨</span>
+            <span>金箔を降らせる</span>
+          </button>
+          <button type="button" onclick="closeNewYearCard()"
+            class="arcade-btn px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-amber-200/30 text-amber-100 font-bold text-sm shadow-lg flex items-center gap-2">
+            <span>🚪</span>
+            <span>扉を閉じて見直す</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =================================================================
+       モーダル①：十二支 詳細＆開運カード
+  ================================================================== -->
+  <div id="zodiacModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="handleBackdropClick(event, 'zodiacModal')">
+    <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#fefce8] to-[#fde68a] text-stone-900 border-4 border-amber-500 shadow-2xl p-6 relative animate-pop-in max-h-[90vh] overflow-y-auto no-scrollbar">
+      <button type="button" onclick="closeModal('zodiacModal')" aria-label="閉じる"
+        class="arcade-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-red-800 text-amber-100 font-bold flex items-center justify-center shadow">
+        ✕
+      </button>
+
+      <div class="flex flex-col items-center text-center">
+        <div id="zmBadge" class="hidden px-3 py-0.5 rounded-full bg-red-700 text-amber-100 text-xs font-bold mb-2">
+          ✨ 2027年 今年の干支！
+        </div>
+        <div id="zmSvgWrap" class="w-28 h-28 rounded-full bg-white shadow-inner border-2 border-amber-400 p-3 flex items-center justify-center mb-3"></div>
+
+        <h4 class="font-serif-jp text-3xl font-extrabold text-red-900 flex items-baseline gap-2">
+          <span id="zmKanji">未</span>
+          <span id="zmReading" class="text-base font-sans font-bold text-amber-800">（ひつじ・Sheep）</span>
+        </h4>
+        <p id="zmCatch" class="mt-1 text-xs font-bold px-3 py-1 rounded-full bg-amber-200 text-red-900"></p>
+
+        <div class="w-full mt-4 space-y-2.5 text-left text-xs sm:text-sm">
+          <div class="p-3 rounded-2xl bg-white/80 border border-amber-300">
+            <p class="font-bold text-red-900 mb-0.5">🌿 性格・ご利益</p>
+            <p id="zmTrait" class="text-stone-700 leading-relaxed"></p>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/80 border border-amber-300">
+            <p class="font-bold text-red-900 mb-0.5">🔮 2027年の開運ヒント</p>
+            <p id="zmFortune" class="text-stone-700 leading-relaxed"></p>
+          </div>
+          <div class="p-3 rounded-2xl bg-amber-100/90 border border-amber-400 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-amber-900 text-xs">ラッキーカラー</p>
+              <p id="zmColor" class="font-bold text-stone-800"></p>
+            </div>
+            <div class="text-right">
+              <p class="font-bold text-amber-900 text-xs">ラッキーアイテム</p>
+              <p id="zmItem" class="font-bold text-stone-800"></p>
+            </div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/75 border border-amber-300">
+            <p class="font-bold text-red-900 text-xs mb-1">🗓️ 主な生まれ年（西暦）</p>
+            <p id="zmYears" class="text-stone-700 font-bold tracking-wide text-xs"></p>
+          </div>
+        </div>
+
+        <button id="zmPinBtn" type="button" onclick="pinCurrentZodiac()"
+          class="arcade-btn mt-4 w-full py-2.5 rounded-xl bg-red-800 text-amber-100 font-bold text-sm shadow">
+          ★ 相手の干支としてハイライトする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       モーダル②：おみくじ結果
+  ================================================================== -->
+  <div id="omikujiModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="handleBackdropClick(event, 'omikujiModal')">
+    <div class="w-full max-w-xs rounded-2xl bg-[#fffdf5] text-stone-900 border-4 border-red-700 shadow-[0_0_50px_rgba(251,191,36,0.45)] p-5 relative animate-pop-in">
+      <div class="border-2 border-red-700/60 rounded-xl p-4 flex flex-col items-center text-center">
+        <p class="text-xs font-bold tracking-[0.3em] text-red-700 mb-2">新春おみくじ</p>
+        <div id="omikujiRank" class="font-serif-jp text-5xl font-extrabold text-red-700 my-1 tracking-widest">大吉</div>
+        <div class="w-16 h-0.5 bg-red-700/40 my-3"></div>
+        <p id="omikujiPoem" class="font-serif-jp text-sm text-stone-800 leading-relaxed mb-3 font-semibold"></p>
+        <div class="w-full text-left text-xs space-y-1.5 bg-amber-50 p-3 rounded-lg border border-amber-200">
+          <p><span class="font-bold text-red-800">願望：</span><span id="omiWish"></span></p>
+          <p><span class="font-bold text-red-800">金運：</span><span id="omiMoney"></span></p>
+          <p><span class="font-bold text-red-800">健康：</span><span id="omiHealth"></span></p>
+          <p><span class="font-bold text-red-800">一言：</span><span id="omiTip"></span></p>
+        </div>
+        <div class="flex gap-2 mt-4 w-full">
+          <button type="button" onclick="closeModal('omikujiModal')"
+            class="arcade-btn flex-1 py-2.5 rounded-xl bg-red-800 text-amber-100 font-bold text-sm">閉じる</button>
+          <button type="button" onclick="closeModal('omikujiModal'); drawOmikuji();"
+            class="arcade-btn px-4 py-2.5 rounded-xl bg-amber-300 text-red-950 font-bold text-sm">引き直す</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       モーダル③：LINEで贈る＆カスタマイズスタジオ
+  ================================================================== -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm" onclick="handleBackdropClick(event, 'shareModal')">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 text-white border border-emerald-400/40 shadow-2xl p-5 sm:p-6 relative animate-pop-in max-h-[92vh] overflow-y-auto no-scrollbar">
+      <button type="button" onclick="closeModal('shareModal')" aria-label="閉じる"
+        class="arcade-btn absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center">
+        ✕
+      </button>
+
+      <h3 class="text-lg sm:text-xl font-black flex items-center gap-2 mb-1">
+        <span class="text-emerald-400">💬</span>
+        <span>LINEで送るカードを準備</span>
+      </h3>
+      <p class="text-xs text-slate-300 mb-4">
+        名前やメッセージを入力すると、相手が開いた瞬間にサプライズが始まる専用リンクが作れます！
+      </p>
+
+      <div class="space-y-3 text-sm">
+        <!-- モード選択 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">送るバージョン</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="shareModeBday" type="button" onclick="setShareMode('birthday')"
+              class="py-2 rounded-xl font-bold border border-pink-400 bg-pink-500/30 text-white">
+              🎂 誕生日
+            </button>
+            <button id="shareModeNy" type="button" onclick="setShareMode('newyear')"
+              class="py-2 rounded-xl font-bold border border-white/15 bg-white/5 text-slate-300">
+              🎍 新年・十二支
+            </button>
+          </div>
+        </div>
+
+        <!-- お相手の名前 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="inputTo" class="block text-xs font-bold text-slate-300 mb-1">お相手の名前</label>
+            <input id="inputTo" type="text" placeholder="例：さくらちゃん" oninput="updateCustomCard()"
+              class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 focus:border-emerald-400 focus:outline-none text-white text-sm">
+          </div>
+          <div>
+            <label for="inputFrom" class="block text-xs font-bold text-slate-300 mb-1">送り主の名前</label>
+            <input id="inputFrom" type="text" placeholder="例：ゆうたより" oninput="updateCustomCard()"
+              class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 focus:border-emerald-400 focus:outline-none text-white text-sm">
+          </div>
+        </div>
+
+        <!-- 誕生日用追加項目 -->
+        <div id="shareBdayExtras">
+          <label for="inputAge" class="block text-xs font-bold text-slate-300 mb-1">年齢（任意）</label>
+          <input id="inputAge" type="number" min="1" max="150" placeholder="例：25" oninput="updateCustomCard()"
+            class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 focus:border-pink-400 focus:outline-none text-white text-sm">
+        </div>
+
+        <!-- 新年用追加項目 -->
+        <div id="shareNyExtras" class="hidden grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="inputYear" class="block text-xs font-bold text-slate-300 mb-1">年号（西暦）</label>
+            <input id="inputYear" type="number" min="2020" max="2040" value="2027" oninput="updateCustomCard()"
+              class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 focus:border-amber-400 focus:outline-none text-white text-sm">
+          </div>
+          <div>
+            <label for="inputPinZodiac" class="block text-xs font-bold text-slate-300 mb-1">相手の干支（任意）</label>
+            <select id="inputPinZodiac" onchange="updateCustomCard()"
+              class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 focus:border-amber-400 focus:outline-none text-white text-sm">
+              <option value="">指定なし</option>
+              <option value="rat">子（ねずみ）</option>
+              <option value="ox">丑（うし）</option>
+              <option value="tiger">寅（とら）</option>
+              <option value="rabbit">卯（うさぎ）</option>
+              <option value="dragon">辰（たつ）</option>
+              <option value="snake">巳（へび）</option>
+              <option value="horse">午（うま）</option>
+              <option value="sheep">未（ひつじ）</option>
+              <option value="monkey">申（さる）</option>
+              <option value="rooster">酉（とり）</option>
+              <option value="dog">戌（いぬ）</option>
+              <option value="boar">亥（いのしし）</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- メッセージ本文 -->
+        <div>
+          <label for="inputMsg" class="block text-xs font-bold text-slate-300 mb-1">メッセージ本文</label>
+          <textarea id="inputMsg" rows="3" placeholder="お祝いのメッセージを入力..." oninput="updateCustomCard()"
+            class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 focus:border-emerald-400 focus:outline-none text-white text-sm"></textarea>
+        </div>
+
+        <!-- URL生成ボックス -->
+        <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+          <p class="text-[11px] font-bold text-emerald-300 mb-1">生成された専用リンク</p>
+          <input id="generatedUrlInput" type="text" readonly
+            class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 text-xs text-slate-200 border border-slate-700 font-mono">
+          <p id="localUrlWarning" class="hidden mt-1.5 text-[11px] text-amber-300 leading-snug">
+            ※今はプレビュー/ローカル環境のため、LINEで友達が開くにはこのHTMLファイルを「Netlify Drop」や「GitHub Pages」などの無料サイトに置いてURL化してください。
+          </p>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="copyShareUrl()"
+            class="arcade-btn py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm flex items-center justify-center gap-1.5">
+            <span>📋</span>
+            <span>URLをコピー</span>
+          </button>
+          <button type="button" onclick="sendViaLine()"
+            class="arcade-btn py-3 rounded-xl bg-[#06C755] hover:brightness-105 text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-lg">
+            <span>💬</span>
+            <span>LINEで送る</span>
+          </button>
+        </div>
+
+        <!-- HTML保存ボタン＆案内 -->
+        <div class="pt-2 border-t border-slate-700/80">
+          <button type="button" onclick="downloadHtmlFile()"
+            class="arcade-btn w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5">
+            <span>📥</span>
+            <span>設定入りでHTMLファイルを保存する</span>
+          </button>
+          <details class="mt-2.5 text-[11px] text-slate-400">
+            <summary class="cursor-pointer font-bold text-slate-300 hover:text-white">
+              💡 LINEでタップ一発で開くための3ステップ（無料）
+            </summary>
+            <ol class="list-decimal list-inside space-y-1 mt-1.5 pl-1 leading-relaxed">
+              <li>このHTMLファイルを <b>index.html</b> の名前で保存します。</li>
+              <li><b>Netlify Drop</b> や <b>GitHub Pages</b> にファイルをドラッグ＆ドロップして公開URLを取得します。</li>
+              <li>そのURLを開き、この「LINEで贈る」画面から専用リンクをLINEに貼れば、友達がタップするだけですぐ開けます！</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（alert()不使用） -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-full bg-slate-900/95 text-white border border-amber-300/50 text-xs sm:text-sm font-bold shadow-2xl pointer-events-none opacity-0 transition-opacity duration-300">
+    通知メッセージ
+  </div>
+
+  <!-- =================================================================
+       JavaScript ロジック
+  ================================================================== -->
+  <script>
+    // =========================================================
+    // 1. 十二支データ＆オリジナル可愛いSVGイラスト集
+    // =========================================================
+    const ZODIAC_DATA = [
+      {
+        id: 'rat', kanji: '子', reading: 'ね・ねずみ', eng: 'Rat',
+        catchphrase: 'アイデア冴えわたる知恵の神さま',
+        years: '2020, 2008, 1996, 1984, 1972, 1960',
+        trait: '行動力と機転の良さがピカイチ！子孫繁栄や商売繁盛の象徴ともいわれ、チャンスを逃さず掴みとる力を持っています。',
+        fortune: '新しい趣味や学びを始めると吉。ひらめいたメモを残しておくと秋以降に大きな実りに！',
+        color: 'ロイヤルブルー', item: 'お気に入りのノート',
+        bg: '#e0f2fe', accent: '#0284c7',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <circle cx="22" cy="24" r="14" fill="#94a3b8"/>
+          <circle cx="22" cy="24" r="8" fill="#fbcfe8"/>
+          <circle cx="58" cy="24" r="14" fill="#94a3b8"/>
+          <circle cx="58" cy="24" r="8" fill="#fbcfe8"/>
+          <ellipse cx="40" cy="46" rx="24" ry="21" fill="#cbd5e1"/>
+          <circle cx="31" cy="43" r="3" fill="#1e293b"/>
+          <circle cx="49" cy="43" r="3" fill="#1e293b"/>
+          <circle cx="32" cy="42" r="1" fill="#fff"/>
+          <circle cx="50" cy="42" r="1" fill="#fff"/>
+          <ellipse cx="26" cy="50" rx="4.5" ry="2.5" fill="#f9a8d4" opacity="0.65"/>
+          <ellipse cx="54" cy="50" rx="4.5" ry="2.5" fill="#f9a8d4" opacity="0.65"/>
+          <ellipse cx="40" cy="50" rx="4.5" ry="3.2" fill="#f472b6"/>
+          <path d="M36 56 Q40 59 44 56" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+          <line x1="12" y1="47" x2="24" y2="49" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="13" y1="53" x2="24" y2="52" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="68" y1="47" x2="56" y2="49" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="67" y1="53" x2="56" y2="52" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'ox', kanji: '丑', reading: 'うし', eng: 'Ox',
+        catchphrase: 'コツコツ実らせる大器晩成スター',
+        years: '2021, 2009, 1997, 1985, 1973, 1961',
+        trait: '誠実で忍耐強く、周囲からの信頼が厚い頼れる存在。一歩一歩着実に大きな幸せを積み上げる縁起の良い干支です。',
+        fortune: '焦らず自分のペースを守るだけで運気が右肩上がり。おいしい乳製品や甘いものでエネルギー補給を！',
+        color: 'ミルキーホワイト', item: 'マグカップ',
+        bg: '#f1f5f9', accent: '#475569',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <path d="M24 22 Q16 14 22 10 Q28 16 32 22 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.2"/>
+          <path d="M56 22 Q64 14 58 10 Q52 16 48 22 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.2"/>
+          <ellipse cx="14" cy="34" rx="9" ry="5" fill="#1e293b" transform="rotate(-15 14 34)"/>
+          <ellipse cx="66" cy="34" rx="9" ry="5" fill="#1e293b" transform="rotate(15 66 34)"/>
+          <rect x="18" y="21" width="44" height="44" rx="20" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <path d="M22 28 Q30 22 36 33 Q32 42 20 38 Z" fill="#1e293b"/>
+          <path d="M58 40 Q48 36 52 50 Q60 52 62 45 Z" fill="#1e293b"/>
+          <circle cx="31" cy="39" r="3" fill="#0f172a"/>
+          <circle cx="49" cy="39" r="3" fill="#0f172a"/>
+          <ellipse cx="40" cy="54" rx="16" ry="10" fill="#fbcfe8"/>
+          <circle cx="34" cy="53" r="2.2" fill="#9d174d"/>
+          <circle cx="46" cy="53" r="2.2" fill="#9d174d"/>
+          <path d="M36 59 Q40 62 44 59" fill="none" stroke="#9d174d" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'tiger', kanji: '寅', reading: 'とら', eng: 'Tiger',
+        catchphrase: '千里を駆ける太陽のチャレンジャー',
+        years: '2022, 2010, 1998, 1986, 1974, 1962',
+        trait: 'パワフルで決断力があり、正義感が強いリーダー気質。金運や魔除けの象徴として古くから愛されています。',
+        fortune: '迷ったときはワクワクする方を選んで大正解！思い切った一歩が新しい出会いを連れてきます。',
+        color: 'サンセットオレンジ', item: 'スニーカー',
+        bg: '#ffedd5', accent: '#ea580c',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <circle cx="22" cy="23" r="10" fill="#f59e0b"/>
+          <circle cx="22" cy="23" r="5" fill="#fef3c7"/>
+          <circle cx="58" cy="23" r="10" fill="#f59e0b"/>
+          <circle cx="58" cy="23" r="5" fill="#fef3c7"/>
+          <ellipse cx="40" cy="44" rx="26" ry="22" fill="#fb923c"/>
+          <path d="M29 26 L51 26 M32 32 L48 32 M40 23 L40 36" stroke="#1c1917" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M16 42 L24 44 M17 49 L25 49 M64 42 L56 44 M63 49 L55 49" stroke="#1c1917" stroke-width="2.6" stroke-linecap="round"/>
+          <ellipse cx="40" cy="54" rx="12" ry="9" fill="#fff7ed"/>
+          <circle cx="30" cy="42" r="3" fill="#1c1917"/>
+          <circle cx="50" cy="42" r="3" fill="#1c1917"/>
+          <circle cx="31" cy="41" r="1" fill="#fff"/>
+          <circle cx="51" cy="41" r="1" fill="#fff"/>
+          <path d="M36 50 L44 50 L40 55 Z" fill="#1c1917"/>
+          <path d="M40 55 Q35 60 32 57 M40 55 Q45 60 48 57" fill="none" stroke="#1c1917" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'rabbit', kanji: '卯', reading: 'う・うさぎ', eng: 'Rabbit',
+        catchphrase: 'ぴょんと飛躍する優しい人気者',
+        years: '2023, 2011, 1999, 1987, 1975, 1963',
+        trait: '穏やかで気配り上手、みんなの心を和ませる愛されキャラ。「飛び跳ねる」姿から飛躍や成長のシンボルです。',
+        fortune: '人とのご縁が大きく広がる年。ちょっと気になっていた場所に足を運ぶと嬉しい出来事が待っていそう。',
+        color: 'サクラピンク', item: 'ハンカチ',
+        bg: '#fce7f3', accent: '#db2777',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <ellipse cx="29" cy="22" rx="7.5" ry="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" transform="rotate(-10 29 22)"/>
+          <ellipse cx="29" cy="23" rx="3.8" ry="12" fill="#f9a8d4" transform="rotate(-10 29 23)"/>
+          <ellipse cx="51" cy="22" rx="7.5" ry="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" transform="rotate(10 51 22)"/>
+          <ellipse cx="51" cy="23" rx="3.8" ry="12" fill="#f9a8d4" transform="rotate(10 51 23)"/>
+          <ellipse cx="40" cy="48" rx="23" ry="19" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+          <circle cx="31" cy="46" r="3" fill="#be123c"/>
+          <circle cx="49" cy="46" r="3" fill="#be123c"/>
+          <circle cx="32" cy="45" r="1" fill="#fff"/>
+          <circle cx="50" cy="45" r="1" fill="#fff"/>
+          <ellipse cx="24" cy="52" rx="4.5" ry="2.8" fill="#fbcfe8"/>
+          <ellipse cx="56" cy="52" rx="4.5" ry="2.8" fill="#fbcfe8"/>
+          <path d="M37 52 L43 52 L40 55 Z" fill="#f472b6"/>
+          <path d="M40 55 Q37 59 34 57 M40 55 Q43 59 46 57" fill="none" stroke="#9d174d" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'dragon', kanji: '辰', reading: 'たつ・りゅう', eng: 'Dragon',
+        catchphrase: '天翔けるダイナミックな開運王',
+        years: '2024, 2012, 2000, 1988, 1976, 1964',
+        trait: '十二支の中で唯一の伝説の生き物！スケールの大きな夢とパワーを秘め、運気上昇や成功をもたらします。',
+        fortune: '追い風が吹く絶好調のタイミング！少し高めの目標を口に出して宣言するとサポートが集まります。',
+        color: 'エメラルドグリーン', item: '観葉植物',
+        bg: '#d1fae5', accent: '#059669',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <path d="M27 25 L20 11 L28 17 L30 9" fill="none" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M53 25 L60 11 L52 17 L50 9" fill="none" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="40" cy="21" r="6" fill="#ef4444"/>
+          <ellipse cx="40" cy="44" rx="24" ry="21" fill="#10b981"/>
+          <ellipse cx="40" cy="53" rx="18" ry="11" fill="#fef08a"/>
+          <circle cx="30" cy="39" r="3.4" fill="#064e3b"/>
+          <circle cx="50" cy="39" r="3.4" fill="#064e3b"/>
+          <circle cx="31" cy="38" r="1.2" fill="#fff"/>
+          <circle cx="51" cy="38" r="1.2" fill="#fff"/>
+          <circle cx="35" cy="50" r="2" fill="#065f46"/>
+          <circle cx="45" cy="50" r="2" fill="#065f46"/>
+          <path d="M16 49 Q23 55 29 53" fill="none" stroke="#047857" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M64 49 Q57 55 51 53" fill="none" stroke="#047857" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M32 58 Q40 62 48 58" fill="none" stroke="#065f46" stroke-width="2" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'snake', kanji: '巳', reading: 'み・へび', eng: 'Snake',
+        catchphrase: '脱皮して輝きを増す金運マイスター',
+        years: '2025, 2013, 2001, 1989, 1977, 1965',
+        trait: '探究心が深く、粘り強さと鋭い感性の持ち主。弁財天の使いともされ、金運・芸術・美のご利益があります。',
+        fortune: 'お財布やデスク周りをスッキリ整えると金運アップ！自分磨きへの投資も大吉です。',
+        color: 'ゴールドイエロー', item: 'ピカピカのコインケース',
+        bg: '#fef9c3', accent: '#ca8a04',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <path d="M22 60 C22 48 58 48 58 58 C58 66 22 68 22 60 Z" fill="#84cc16" stroke="#4d7c0f" stroke-width="1.5"/>
+          <path d="M27 52 C27 42 53 42 53 50" fill="none" stroke="#a3e635" stroke-width="10" stroke-linecap="round"/>
+          <ellipse cx="40" cy="34" rx="20" ry="16" fill="#bef264" stroke="#65a30d" stroke-width="1.5"/>
+          <path d="M40 16 Q46 10 50 18 Q44 21 40 18 Q36 21 30 18 Q34 10 40 16 Z" fill="#facc15" stroke="#b45309" stroke-width="1"/>
+          <circle cx="32" cy="32" r="3" fill="#1e293b"/>
+          <circle cx="48" cy="32" r="3" fill="#1e293b"/>
+          <circle cx="33" cy="31" r="1" fill="#fff"/>
+          <circle cx="49" cy="31" r="1" fill="#fff"/>
+          <ellipse cx="26" cy="38" rx="4" ry="2.2" fill="#f9a8d4" opacity="0.7"/>
+          <ellipse cx="54" cy="38" rx="4" ry="2.2" fill="#f9a8d4" opacity="0.7"/>
+          <path d="M40 42 L40 49 M40 49 L37 53 M40 49 L43 53" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'horse', kanji: '午', reading: 'うま', eng: 'Horse',
+        catchphrase: '風を切り駆け抜ける自由な冒険家',
+        years: '2026, 2014, 2002, 1990, 1978, 1966',
+        trait: '明るく社交的で、エネルギッシュな行動派。「物事がうまくいく（馬九行久）」縁起物として愛されています。',
+        fortune: 'プチ旅行や散歩で運気が一気にリフレッシュ！前向きな笑顔が幸運をどんどん呼び寄せます。',
+        color: 'ターコイズ', item: 'お気に入りの時計',
+        bg: '#e0e7ff', accent: '#4f46e5',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <path d="M26 24 L20 10 L33 19 Z" fill="#92400e"/>
+          <path d="M54 24 L60 10 L47 19 Z" fill="#92400e"/>
+          <path d="M33 16 Q40 10 47 16 L45 28 Q40 24 35 28 Z" fill="#451a03"/>
+          <ellipse cx="40" cy="40" rx="20" ry="23" fill="#b45309"/>
+          <path d="M36 22 L44 22 L43 51 L37 51 Z" fill="#fef3c7"/>
+          <ellipse cx="40" cy="56" rx="15" ry="11" fill="#fde68a"/>
+          <circle cx="30" cy="37" r="2.8" fill="#1c1917"/>
+          <circle cx="50" cy="37" r="2.8" fill="#1c1917"/>
+          <circle cx="31" cy="36" r="1" fill="#fff"/>
+          <circle cx="51" cy="36" r="1" fill="#fff"/>
+          <circle cx="35" cy="54" r="2" fill="#78350f"/>
+          <circle cx="45" cy="54" r="2" fill="#78350f"/>
+          <path d="M35 61 Q40 65 45 61" fill="none" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'sheep', kanji: '未', reading: 'ひつじ', eng: 'Sheep',
+        catchphrase: 'モコモコの癒やしと平和の主役！',
+        years: '2027, 2015, 2003, 1991, 1979, 1967',
+        trait: '穏やかで心優しいムードメーカー。群れで助け合う姿から「家族安泰・平和・幸福」を運ぶとっても縁起の良い干支です。',
+        fortune: '【2027年の主役！】大切な人との絆が深まり、心からほっとできる幸せな時間がいっぱい訪れます。',
+        color: 'クリームイエロー＆ゴールド', item: 'ふわふわタオル',
+        bg: '#fef3c7', accent: '#d97706',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <path d="M23 30 Q14 28 16 18 Q20 12 27 18" fill="none" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+          <path d="M57 30 Q66 28 64 18 Q60 12 53 18" fill="none" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+          <g fill="#ffffff" stroke="#e5e7eb" stroke-width="1">
+            <circle cx="26" cy="24" r="11"/>
+            <circle cx="40" cy="19" r="12"/>
+            <circle cx="54" cy="24" r="11"/>
+            <circle cx="19" cy="39" r="10"/>
+            <circle cx="61" cy="39" r="10"/>
+            <circle cx="24" cy="54" r="10"/>
+            <circle cx="56" cy="54" r="10"/>
+            <circle cx="40" cy="58" r="12"/>
+          </g>
+          <ellipse cx="40" cy="43" rx="18" ry="16" fill="#fef3c7"/>
+          <circle cx="33" cy="41" r="2.8" fill="#451a03"/>
+          <circle cx="47" cy="41" r="2.8" fill="#451a03"/>
+          <circle cx="34" cy="40" r="1" fill="#fff"/>
+          <circle cx="48" cy="40" r="1" fill="#fff"/>
+          <ellipse cx="27" cy="47" rx="3.8" ry="2.2" fill="#fda4af" opacity="0.65"/>
+          <ellipse cx="53" cy="47" rx="3.8" ry="2.2" fill="#fda4af" opacity="0.65"/>
+          <path d="M37 47 Q40 49 43 47" fill="none" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M40 49 L40 52 M36 53 Q40 56 44 53" fill="none" stroke="#92400e" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'monkey', kanji: '申', reading: 'さる', eng: 'Monkey',
+        catchphrase: '笑顔と知性で難局を去るムードメーカー',
+        years: '2016, 2004, 1992, 1980, 1968, 1956',
+        trait: '器用で好奇心旺盛、周囲をぱっと明るくする天才！「病や災いが去る（申）」とされ、厄除けの象徴です。',
+        fortune: '笑い声が幸運を引き寄せるカギ。楽しいイベントやおしゃべりタイムを思いっきり満喫して！',
+        color: 'バーミリオンレッド', item: 'お気に入りのイヤフォン',
+        bg: '#fee2e2', accent: '#dc2626',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <circle cx="15" cy="40" r="9" fill="#92400e"/>
+          <circle cx="15" cy="40" r="5" fill="#fde68a"/>
+          <circle cx="65" cy="40" r="9" fill="#92400e"/>
+          <circle cx="65" cy="40" r="5" fill="#fde68a"/>
+          <circle cx="40" cy="42" r="24" fill="#92400e"/>
+          <path d="M40 31 C33 21 19 25 22 43 C24 57 32 62 40 62 C48 62 56 57 58 43 C61 25 47 21 40 31 Z" fill="#fef3c7"/>
+          <circle cx="32" cy="39" r="3" fill="#1c1917"/>
+          <circle cx="48" cy="39" r="3" fill="#1c1917"/>
+          <circle cx="33" cy="38" r="1" fill="#fff"/>
+          <circle cx="49" cy="38" r="1" fill="#fff"/>
+          <ellipse cx="26" cy="46" rx="4.2" ry="2.6" fill="#fca5a5" opacity="0.7"/>
+          <ellipse cx="54" cy="46" rx="4.2" ry="2.6" fill="#fca5a5" opacity="0.7"/>
+          <circle cx="37" cy="45" r="1.4" fill="#78350f"/>
+          <circle cx="43" cy="45" r="1.4" fill="#78350f"/>
+          <path d="M31 52 Q40 60 49 52" fill="none" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'rooster', kanji: '酉', reading: 'とり', eng: 'Rooster',
+        catchphrase: '幸せを“とり”込むピカピカの先駆者',
+        years: '2017, 2005, 1993, 1981, 1969, 1957',
+        trait: 'オシャレで親切、センス抜群の頑張り屋さん。「お客や福を取り込む（酉）」といわれ商売繁盛の縁起物です。',
+        fortune: '朝活や早起きが運気をグッと押し上げます。お気に入りの服を着てお出かけすると素敵な出会いあり！',
+        color: 'パールホワイト＆レッド', item: 'リップやハンドクリーム',
+        bg: '#ffe4e6', accent: '#e11d48',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <path d="M29 22 C29 10 38 10 40 18 C43 7 53 10 50 22 Z" fill="#ef4444"/>
+          <ellipse cx="40" cy="45" rx="24" ry="22" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+          <circle cx="30" cy="41" r="3" fill="#0f172a"/>
+          <circle cx="50" cy="41" r="3" fill="#0f172a"/>
+          <circle cx="31" cy="40" r="1" fill="#fff"/>
+          <circle cx="51" cy="40" r="1" fill="#fff"/>
+          <ellipse cx="23" cy="48" rx="4.5" ry="2.8" fill="#fecaca" opacity="0.8"/>
+          <ellipse cx="57" cy="48" rx="4.5" ry="2.8" fill="#fecaca" opacity="0.8"/>
+          <path d="M35 45 L45 45 L40 54 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1"/>
+          <circle cx="40" cy="56" r="3.5" fill="#ef4444"/>
+        </svg>`
+      },
+      {
+        id: 'dog', kanji: '戌', reading: 'いぬ', eng: 'Dog',
+        catchphrase: 'まっすぐな愛と笑顔を届ける守り神',
+        years: '2018, 2006, 1994, 1982, 1970, 1958',
+        trait: '友情と家族を大切にする、愛情深くて誠実な人気者。安産・家内安全・魔除けの頼もしい象徴です。',
+        fortune: '「ありがとう」を言葉にして伝えると幸せが2倍になって返ってきます。仲間との協力が大成功のカギ！',
+        color: 'ハニーブラウン', item: 'お揃いキーホルダー',
+        bg: '#fef3c7', accent: '#b45309',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <path d="M24 26 L13 13 L33 19 Z" fill="#d97706"/>
+          <path d="M56 26 L67 13 L47 19 Z" fill="#d97706"/>
+          <ellipse cx="40" cy="44" rx="25" ry="22" fill="#f59e0b"/>
+          <ellipse cx="40" cy="52" rx="17" ry="12" fill="#fffbeb"/>
+          <circle cx="32" cy="31" r="3.2" fill="#fffbeb"/>
+          <circle cx="48" cy="31" r="3.2" fill="#fffbeb"/>
+          <circle cx="30" cy="40" r="3.2" fill="#1c1917"/>
+          <circle cx="50" cy="40" r="3.2" fill="#1c1917"/>
+          <circle cx="31" cy="39" r="1" fill="#fff"/>
+          <circle cx="51" cy="39" r="1" fill="#fff"/>
+          <ellipse cx="40" cy="49" rx="4.8" ry="3.4" fill="#1c1917"/>
+          <path d="M40 52 Q35 58 32 55 M40 52 Q45 58 48 55" fill="none" stroke="#451a03" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="40" cy="58" rx="3.2" ry="4" fill="#fb7185"/>
+        </svg>`
+      },
+      {
+        id: 'boar', kanji: '亥', reading: 'い・いのしし', eng: 'Boar',
+        catchphrase: '夢へ向かってまっすぐ進む情熱ファイター',
+        years: '2019, 2007, 1995, 1983, 1971, 1959',
+        trait: '裏表のない純粋さと、とことんやり抜く粘り強さの持ち主。無病息災や目標達成のパワーを授けてくれます。',
+        fortune: '集中力がぐーんと高まる年！ずっとやってみたかったことに挑戦すると驚くほどスムーズに進みます。',
+        color: 'ディープパープル', item: 'おいしいお鍋・スープ',
+        bg: '#f3e8ff', accent: '#7e22ce',
+        svg: `<svg viewBox="0 0 80 80" class="w-full h-full">
+          <ellipse cx="22" cy="24" rx="7" ry="10" fill="#78350f" transform="rotate(-25 22 24)"/>
+          <ellipse cx="58" cy="24" rx="7" ry="10" fill="#78350f" transform="rotate(25 58 24)"/>
+          <ellipse cx="40" cy="44" rx="25" ry="21" fill="#92400e"/>
+          <path d="M29 27 Q34 22 38 30 M42 30 Q46 22 51 27" fill="none" stroke="#fde68a" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="30" cy="40" r="2.8" fill="#1c1917"/>
+          <circle cx="50" cy="40" r="2.8" fill="#1c1917"/>
+          <circle cx="31" cy="39" r="1" fill="#fff"/>
+          <circle cx="51" cy="39" r="1" fill="#fff"/>
+          <path d="M24 53 Q21 44 26 49 Z" fill="#ffffff"/>
+          <path d="M56 53 Q59 44 54 49 Z" fill="#ffffff"/>
+          <ellipse cx="40" cy="52" rx="13" ry="8.5" fill="#fda4af"/>
+          <ellipse cx="35" cy="52" rx="2" ry="3.2" fill="#881337"/>
+          <ellipse cx="45" cy="52" rx="2" ry="3.2" fill="#881337"/>
+        </svg>`
+      }
+    ];
+
+    // おみくじデータ（レアな超大吉入り！）
+    const OMIKUJI_LIST = [
+      {
+        rank: '超大吉', weight: 10, color: '#d97706',
+        poem: '春の日に 花も光も 集まりて 思うがままの 福が舞い込む',
+        wish: '驚くほどすんなり叶う！',
+        money: '嬉しい臨時収入の予感。',
+        health: '絶好調。笑顔が元気の源。',
+        tip: '今日はとびきり自分を褒めてあげよう！'
+      },
+      {
+        rank: '大吉', weight: 32, color: '#b91c1c',
+        poem: '朝やけの 空に飛び立つ 鶴のごと 新しい道 光り輝く',
+        wish: '叶う！自分を信じて進もう。',
+        money: '使った分だけ福となって戻る。',
+        health: 'よく寝てよく食べれば最強。',
+        tip: '最初の直感を大事にすると吉。'
+      },
+      {
+        rank: '中吉', weight: 28, color: '#b91c1c',
+        poem: '穏やかな 風にゆられて 咲く花のように 笑顔が縁を つなぐ一年',
+        wish: '焦らず進めば春以降に実る。',
+        money: '小さな節約が大きなご褒美に。',
+        health: 'ストレッチで気分爽快！',
+        tip: '身近な人に「ありがとう」を伝えよう。'
+      },
+      {
+        rank: '小吉', weight: 18, color: '#991b1b',
+        poem: 'こつこつと 歩む足音 あたたかく 思わぬところに 宝ありけり',
+        wish: '一歩ずつ着実に近づいている。',
+        money: '整理整頓するとラッキーあり。',
+        health: '温かい飲み物でホッと一息。',
+        tip: '好きな音楽をかけて気分を上げよう！'
+      },
+      {
+        rank: '吉', weight: 12, color: '#991b1b',
+        poem: '雨上がり 虹の橋立つ その先に まだ見ぬ喜び 待っているかな',
+        wish: '周囲の助けを得てうまくいく。',
+        money: '計画的なお買い物が大成功。',
+        health: '無理せずマイペースがいちばん。',
+        tip: '新しい場所へお散歩に出かけよう！'
+      }
+    ];
+
+    // 干支計算用配列（西暦 % 12 に対応: 0=申, 1=酉, ... 11=未）
+    const ETO_ORDER_BY_MOD = [
+      'monkey', 'rooster', 'dog', 'boar', 'rat', 'ox',
+      'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep'
+    ];
+
+    // =========================================================
+    // 2. アプリ状態管理
+    // =========================================================
+    const state = {
+      mode: 'birthday',       // 'birthday' | 'newyear'
+      soundOn: true,
+      bdayOpened: false,
+      nyOpened: false,
+      candlesLit: true,
+      recipient: '',
+      sender: '',
+      message: '',
+      age: '',
+      year: 2027,
+      pinZodiac: '',
+      viewOnly: false,
+      currentModalZodiac: null,
+      audioReady: false,
+      synth: null,
+      noiseSynth: null
+    };
+
+    // =========================================================
+    // 3. サウンドエンジン（Tone.js 安全ラッパー）
+    // =========================================================
+    async function ensureAudio() {
+      if (!state.soundOn) return false;
+      try {
+        if (typeof Tone === 'undefined') return false;
+        if (!state.audioReady) {
+          await Tone.start();
+          state.synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.02, decay: 0.25, sustain: 0.15, release: 0.8 }
+          }).toDestination();
+          state.synth.volume.value = -8;
+
+          state.noiseSynth = new Tone.NoiseSynth({
+            noise: { type: 'white' },
+            envelope: { attack: 0.005, decay: 0.18, sustain: 0 }
+          }).toDestination();
+          state.noiseSynth.volume.value = -12;
+
+          state.audioReady = true;
+        }
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function playCrackerSound() {
+      if (!(await ensureAudio())) return;
+      try {
+        state.noiseSynth.triggerAttackRelease('0.15');
+        const now = Tone.now();
+        // Happy Birthday風キラキラファンファーレ
+        state.synth.triggerAttackRelease('C5', '0.18', now + 0.06);
+        state.synth.triggerAttackRelease('E5', '0.18', now + 0.18);
+        state.synth.triggerAttackRelease('G5', '0.2', now + 0.30);
+        state.synth.triggerAttackRelease('C6', '0.5', now + 0.44);
+      } catch (e) {}
+    }
+
+    async function playChimeSound() {
+      if (!(await ensureAudio())) return;
+      try {
+        const now = Tone.now();
+        state.synth.triggerAttackRelease('E5', '0.2', now);
+        state.synth.triggerAttackRelease('A5', '0.35', now + 0.12);
+      } catch (e) {}
+    }
+
+    async function playBlowWishSound() {
+      if (!(await ensureAudio())) return;
+      try {
+        state.noiseSynth.triggerAttackRelease('0.28');
+        const now = Tone.now();
+        const notes = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'];
+        notes.forEach((n, idx) => {
+          state.synth.triggerAttackRelease(n, '0.22', now + 0.16 + idx * 0.08);
+        });
+      } catch (e) {}
+    }
+
+    async function playNewYearKotoSound() {
+      if (!(await ensureAudio())) return;
+      try {
+        const now = Tone.now();
+        // 雅な和風ペンタトニック（ヨナ抜き・都節風）
+        const notes = ['D4', 'G4', 'A4', 'C5', 'D5', 'G5'];
+        notes.forEach((n, idx) => {
+          state.synth.triggerAttackRelease(n, '0.55', now + idx * 0.11);
+        });
+      } catch (e) {}
+    }
+
+    async function playOmikujiSound() {
+      if (!(await ensureAudio())) return;
+      try {
+        const now = Tone.now();
+        for (let i = 0; i < 4; i++) {
+          state.noiseSynth.triggerAttackRelease('0.05', now + i * 0.16);
+        }
+        state.synth.triggerAttackRelease('G5', '0.25', now + 0.72);
+        state.synth.triggerAttackRelease('C6', '0.45', now + 0.85);
+      } catch (e) {}
+    }
+
+    async function playFireworkSound() {
+      if (!(await ensureAudio())) return;
+      try {
+        const now = Tone.now();
+        state.noiseSynth.triggerAttackRelease('0.35', now);
+        state.synth.triggerAttackRelease('A4', '0.18', now + 0.02);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
+      showToast(state.soundOn ? 'サウンドをONにしました' : 'サウンドをOFFにしました');
+    }
+
+    // =========================================================
+    // 4. フルスクリーン Canvas パーティクル演出エンジン
+    // =========================================================
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let particles = [];
+    let balloons = [];
+    let fxWidth = 0;
+    let fxHeight = 0;
+
+    function resizeFxCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxWidth = window.innerWidth;
+      fxHeight = window.innerHeight;
+      fxCanvas.width = fxWidth * dpr;
+      fxCanvas.height = fxHeight * dpr;
+      fxCanvas.style.width = fxWidth + 'px';
+      fxCanvas.style.height = fxHeight + 'px';
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // 紙吹雪バースト生成
+    function spawnConfetti(count, originX, originY, colors, speed = 11) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const vel = (Math.random() * 0.7 + 0.35) * speed;
+        particles.push({
+          type: 'confetti',
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * vel,
+          vy: Math.sin(angle) * vel - 4.5,
+          size: Math.random() * 7 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          gravity: 0.19,
+          life: 1,
+          decay: Math.random() * 0.008 + 0.006
+        });
+      }
+    }
+
+    // キラキラ星（タップ演出）
+    function spawnSparkles(x, y, count = 14) {
+      const colors = state.mode === 'birthday'
+        ? ['#fef08a', '#f472b6', '#a5f3fc', '#ffffff']
+        : ['#fde047', '#f59e0b', '#fca5a5', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const vel = Math.random() * 5 + 1.5;
+        particles.push({
+          type: 'spark',
+          x, y,
+          vx: Math.cos(angle) * vel,
+          vy: Math.sin(angle) * vel - 1,
+          size: Math.random() * 4 + 2.5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          gravity: 0.06,
+          life: 1,
+          decay: Math.random() * 0.025 + 0.02
+        });
+      }
+    }
+
+    // 打上花火生成
+    function spawnFirework(x, y, palette) {
+      const count = 48;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.12;
+        const speed = Math.random() * 5 + 2;
+        particles.push({
+          type: 'firework',
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 2.8 + 1.8,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          gravity: 0.06,
+          life: 1,
+          decay: Math.random() * 0.015 + 0.012
+        });
+      }
+    }
+
+    // ふわふわ風船生成
+    function launchBalloons() {
+      playChimeSound();
+      const colors = ['#f472b6', '#fbbf24', '#38bdf8', '#a78bfa', '#34d399', '#fb7185'];
+      for (let i = 0; i < 14; i++) {
+        balloons.push({
+          x: Math.random() * (fxWidth - 40) + 20,
+          y: fxHeight + 40 + Math.random() * 140,
+          vy: Math.random() * 1.8 + 1.8,
+          swaySpeed: Math.random() * 0.04 + 0.02,
+          swayAmp: Math.random() * 1.4 + 0.6,
+          phase: Math.random() * Math.PI * 2,
+          radius: Math.random() * 12 + 18,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    // アニメーションループ
+    function animateFx() {
+      fxCtx.clearRect(0, 0, fxWidth, fxHeight);
+
+      // 風船描画
+      for (let i = balloons.length - 1; i >= 0; i--) {
+        const b = balloons[i];
+        b.y -= b.vy;
+        b.phase += b.swaySpeed;
+        b.x += Math.sin(b.phase) * b.swayAmp;
+
+        fxCtx.save();
+        fxCtx.translate(b.x, b.y);
+        // 紐
+        fxCtx.strokeStyle = 'rgba(255,255,255,0.65)';
+        fxCtx.lineWidth = 1.4;
+        fxCtx.beginPath();
+        fxCtx.moveTo(0, b.radius * 1.15);
+        fxCtx.quadraticCurveTo(Math.sin(b.phase) * 8, b.radius * 1.9, 0, b.radius * 2.5);
+        fxCtx.stroke();
+        // 風船本体
+        fxCtx.fillStyle = b.color;
+        fxCtx.beginPath();
+        fxCtx.ellipse(0, 0, b.radius * 0.9, b.radius * 1.15, 0, 0, Math.PI * 2);
+        fxCtx.fill();
+        // ハイライト
+        fxCtx.fillStyle = 'rgba(255,255,255,0.45)';
+        fxCtx.beginPath();
+        fxCtx.ellipse(-b.radius * 0.3, -b.radius * 0.35, b.radius * 0.2, b.radius * 0.38, -0.3, 0, Math.PI * 2);
+        fxCtx.fill();
+        fxCtx.restore();
+
+        if (b.y < -120) balloons.splice(i, 1);
+      }
+
+      // パーティクル描画
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.life -= p.decay;
+
+        if (p.life <= 0 || p.y > fxHeight + 40) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.max(0, p.life);
+        fxCtx.fillStyle = p.color;
+
+        if (p.type === 'confetti') {
+          p.rotation += p.vRot;
+          p.vx *= 0.985;
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate(p.rotation);
+          fxCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+        } else if (p.type === 'firework') {
+          p.vx *= 0.97;
+          p.vy *= 0.97;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          fxCtx.fill();
+        } else {
+          // キラキラ星形
+          fxCtx.translate(p.x, p.y);
+          fxCtx.beginPath();
+          fxCtx.arc(0, 0, p.size, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      }
+
+      requestAnimationFrame(animateFx);
+    }
+
+    // 画面タップでいつでもキラキラを出す
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('button') || e.target.closest('input') || e.target.closest('textarea') || e.target.closest('select')) {
+        return;
+      }
+      spawnSparkles(e.clientX, e.clientY, 12);
+    });
+
+    // =========================================================
+    // 5. 誕生日モード演出ロジック
+    // =========================================================
+    function openBirthdayGift() {
+      if (state.bdayOpened) return;
+      state.bdayOpened = true;
+
+      const lid = document.getElementById('giftLid');
+      const wrap = document.getElementById('giftBoxWrapper');
+      wrap.classList.remove('animate-gift');
+      lid.classList.add('animate-lid-fly');
+
+      playCrackerSound();
+      launchBirthdayBurst();
+
+      setTimeout(() => {
+        document.getElementById('bdayCover').classList.add('hidden');
+        document.getElementById('bdayContent').classList.remove('hidden');
+        launchBalloons();
+      }, 520);
+    }
+
+    function launchBirthdayBurst() {
+      const colors = ['#f472b6', '#facc15', '#38bdf8', '#a78bfa', '#34d399', '#fb7185', '#ffffff'];
+      spawnConfetti(65, fxWidth * 0.25, fxHeight * 0.65, colors, 13);
+      spawnConfetti(65, fxWidth * 0.75, fxHeight * 0.65, colors, 13);
+      spawnConfetti(50, fxWidth * 0.5, fxHeight * 0.45, colors, 11);
+      playCrackerSound();
+    }
+
+    function blowOutCandles() {
+      if (!state.candlesLit) {
+        // もう一回火をつける
+        state.candlesLit = true;
+        document.getElementById('flamesLayer').classList.remove('hidden');
+        document.getElementById('smokeLayer').classList.add('hidden');
+        document.getElementById('wishBanner').classList.add('hidden');
+        document.getElementById('candleInstruction').textContent = '🕯️ ケーキをタップしてロウソクの火を吹き消そう！';
+        playChimeSound();
+        return;
+      }
+
+      state.candlesLit = false;
+      document.getElementById('flamesLayer').classList.add('hidden');
+      document.getElementById('smokeLayer').classList.remove('hidden');
+      document.getElementById('wishBanner').classList.remove('hidden');
+      document.getElementById('candleInstruction').textContent = '✨ タップでもう一度ロウソクをつけられます';
+
+      playBlowWishSound();
+      const colors = ['#fef08a', '#f472b6', '#ffffff', '#60a5fa'];
+      spawnConfetti(80, fxWidth / 2, fxHeight * 0.52, colors, 10);
+      spawnFirework(fxWidth * 0.28, fxHeight * 0.28, ['#f472b6', '#fef08a', '#ffffff']);
+      setTimeout(() => {
+        spawnFirework(fxWidth * 0.72, fxHeight * 0.26, ['#38bdf8', '#fde047', '#f9a8d4']);
+      }, 280);
+    }
+
+    function relightOrCloseBirthday() {
+      state.bdayOpened = false;
+      state.candlesLit = true;
+      document.getElementById('bdayContent').classList.add('hidden');
+      document.getElementById('bdayCover').classList.remove('hidden');
+      document.getElementById('flamesLayer').classList.remove('hidden');
+      document.getElementById('smokeLayer').classList.add('hidden');
+      document.getElementById('wishBanner').classList.add('hidden');
+      document.getElementById('candleInstruction').textContent = '🕯️ ケーキをタップしてロウソクの火を吹き消そう！';
+
+      const lid = document.getElementById('giftLid');
+      const wrap = document.getElementById('giftBoxWrapper');
+      lid.classList.remove('animate-lid-fly');
+      wrap.classList.add('animate-gift');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================
+    // 6. 新年＆十二支モード演出ロジック
+    // =========================================================
+    function openNewYearCard() {
+      if (state.nyOpened) return;
+      state.nyOpened = true;
+
+      document.getElementById('mizuhikiOverlay').style.opacity = '0';
+      document.getElementById('shojiLeft').classList.add('shoji-open-left');
+      document.getElementById('shojiRight').classList.add('shoji-open-right');
+
+      playNewYearKotoSound();
+      launchGoldConfetti();
+
+      setTimeout(() => {
+        document.getElementById('nyCover').classList.add('hidden');
+        document.getElementById('nyContent').classList.remove('hidden');
+        launchNewYearFireworks();
+      }, 650);
+    }
+
+    function closeNewYearCard() {
+      state.nyOpened = false;
+      document.getElementById('nyContent').classList.add('hidden');
+      document.getElementById('nyCover').classList.remove('hidden');
+      document.getElementById('mizuhikiOverlay').style.opacity = '1';
+      document.getElementById('shojiLeft').classList.remove('shoji-open-left');
+      document.getElementById('shojiRight').classList.remove('shoji-open-right');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function launchGoldConfetti() {
+      const colors = ['#fde047', '#f59e0b', '#fef3c7', '#ef4444', '#ffffff'];
+      spawnConfetti(70, fxWidth * 0.5, fxHeight * 0.25, colors, 12);
+      spawnConfetti(45, fxWidth * 0.15, fxHeight * 0.45, colors, 11);
+      spawnConfetti(45, fxWidth * 0.85, fxHeight * 0.45, colors, 11);
+    }
+
+    function launchNewYearFireworks() {
+      const palettes = [
+        ['#fde047', '#f59e0b', '#ffffff'],
+        ['#ef4444', '#fca5a5', '#fef08a'],
+        ['#f472b6', '#fde68a', '#38bdf8']
+      ];
+      [0, 320, 660, 1020].forEach((delay, idx) => {
+        setTimeout(() => {
+          const x = fxWidth * (0.2 + (idx % 3) * 0.3 + (Math.random() - 0.5) * 0.1);
+          const y = fxHeight * (0.18 + Math.random() * 0.22);
+          spawnFirework(x, y, palettes[idx % palettes.length]);
+          playFireworkSound();
+        }, delay);
+      });
+    }
+
+    // 今年の干支IDを西暦から取得
+    function getYearZodiacId(year) {
+      const y = Number(year) || 2027;
+      return ETO_ORDER_BY_MOD[((y % 12) + 12) % 12];
+    }
+
+    // 十二支グリッドをレンダリング
+    function renderZodiacGrid() {
+      const grid = document.getElementById('zodiacGrid');
+      const currentYearEto = getYearZodiacId(state.year);
+
+      grid.innerHTML = ZODIAC_DATA.map((z) => {
+        const isYearEto = z.id === currentYearEto;
+        const isPinned = state.pinZodiac && z.id === state.pinZodiac;
+
+        let borderClass = 'border-amber-300/40 bg-[#fffdf5]/95';
+        if (isYearEto) borderClass = 'border-2 border-amber-400 bg-gradient-to-b from-amber-50 to-amber-100 ring-2 ring-amber-300/70';
+        if (isPinned) borderClass = 'border-2 border-pink-400 bg-gradient-to-b from-pink-50 to-amber-50 ring-2 ring-pink-300';
+
+        return `
+          <button type="button" onclick="openZodiacModal('${z.id}')"
+            class="zodiac-card relative rounded-2xl p-2 sm:p-3 border shadow-md flex flex-col items-center text-center ${borderClass} focus:outline-none">
+            ${isYearEto ? `<span class="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-red-700 text-amber-200 text-[9px] sm:text-[10px] font-black shadow">✨${state.year}年の主役</span>` : ''}
+            ${isPinned && !isYearEto ? `<span class="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-pink-600 text-white text-[9px] sm:text-[10px] font-black shadow">★あなたの干支</span>` : ''}
+            ${isPinned && isYearEto ? `<span class="absolute -bottom-1.5 right-1 px-1.5 py-0.5 rounded-full bg-pink-600 text-white text-[9px] font-black shadow">★あなた</span>` : ''}
+
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center p-1 mb-1 mt-1" style="background:${z.bg};">
+              ${z.svg}
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span class="font-serif-jp text-lg sm:text-xl font-extrabold text-red-900 leading-none">${z.kanji}</span>
+              <span class="text-[10px] sm:text-xs font-bold text-stone-600">${z.reading.split('・')[0]}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 干支詳細モーダル表示
+    function openZodiacModal(id) {
+      const z = ZODIAC_DATA.find((item) => item.id === id);
+      if (!z) return;
+      state.currentModalZodiac = id;
+
+      const isYearEto = z.id === getYearZodiacId(state.year);
+      const badge = document.getElementById('zmBadge');
+      if (isYearEto) {
+        badge.textContent = `✨ ${state.year}年 今年の干支！`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      document.getElementById('zmSvgWrap').innerHTML = z.svg;
+      document.getElementById('zmKanji').textContent = z.kanji;
+      document.getElementById('zmReading').textContent = `（${z.reading}・${z.eng}）`;
+      document.getElementById('zmCatch').textContent = z.catchphrase;
+      document.getElementById('zmTrait').textContent = z.trait;
+      document.getElementById('zmFortune').textContent = z.fortune;
+      document.getElementById('zmColor').textContent = z.color;
+      document.getElementById('zmItem').textContent = z.item;
+      document.getElementById('zmYears').textContent = z.years;
+
+      const pinBtn = document.getElementById('zmPinBtn');
+      pinBtn.textContent = state.pinZodiac === id
+        ? '✓ ハイライト中（タップで解除）'
+        : '★ この干支を「あなたの干支」に設定';
+
+      document.getElementById('zodiacModal').classList.remove('hidden');
+      playChimeSound();
+      spawnSparkles(fxWidth / 2, fxHeight / 2, 16);
+    }
+
+    function pinCurrentZodiac() {
+      if (!state.currentModalZodiac) return;
+      if (state.pinZodiac === state.currentModalZodiac) {
+        state.pinZodiac = '';
+        showToast('干支ハイライトを解除しました');
+      } else {
+        state.pinZodiac = state.currentModalZodiac;
+        const z = ZODIAC_DATA.find((item) => item.id === state.pinZodiac);
+        showToast(`「${z.kanji}（${z.reading}）」をハイライトしました！`);
+      }
+      document.getElementById('inputPinZodiac').value = state.pinZodiac;
+      renderZodiacGrid();
+      closeModal('zodiacModal');
+    }
+
+    // 初詣おみくじ抽選
+    function drawOmikuji() {
+      const tube = document.getElementById('omikujiTube');
+      const btn = document.getElementById('omikujiBtn');
+      btn.disabled = true;
+      tube.classList.remove('animate-omikuji');
+      void tube.offsetWidth;
+      tube.classList.add('animate-omikuji');
+
+      playOmikujiSound();
+
+      setTimeout(() => {
+        // 重み付きランダム抽選
+        const total = OMIKUJI_LIST.reduce((acc, item) => acc + item.weight, 0);
+        let r = Math.random() * total;
+        let result = OMIKUJI_LIST[1];
+        for (const item of OMIKUJI_LIST) {
+          if (r < item.weight) {
+            result = item;
+            break;
+          }
+          r -= item.weight;
+        }
+
+        const rankEl = document.getElementById('omikujiRank');
+        rankEl.textContent = result.rank;
+        rankEl.style.color = result.color;
+        document.getElementById('omikujiPoem').textContent = result.poem;
+        document.getElementById('omiWish').textContent = result.wish;
+        document.getElementById('omiMoney').textContent = result.money;
+        document.getElementById('omiHealth').textContent = result.health;
+        document.getElementById('omiTip').textContent = result.tip;
+
+        document.getElementById('omikujiModal').classList.remove('hidden');
+        btn.disabled = false;
+
+        if (result.rank === '超大吉' || result.rank === '大吉') {
+          spawnConfetti(55, fxWidth / 2, fxHeight / 2, ['#fde047', '#f59e0b', '#ef4444', '#ffffff'], 12);
+        }
+      }, 860);
+    }
+
+    // =========================================================
+    // 7. モード切替＆表示反映
+    // =========================================================
+    function switchMode(newMode) {
+      state.mode = newMode;
+      const body = document.body;
+      const bdayView = document.getElementById('birthdayView');
+      const nyView = document.getElementById('newyearView');
+      const tabB = document.getElementById('tabBirthday');
+      const tabN = document.getElementById('tabNewYear');
+
+      if (newMode === 'birthday') {
+        body.className = 'theme-birthday bg-pattern-party relative min-h-screen flex flex-col';
+        bdayView.classList.remove('hidden');
+        nyView.classList.add('hidden');
+        tabB.className = 'arcade-btn px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all bg-gradient-to-r from-pink-500 to-amber-400 text-white shadow';
+        tabN.className = 'arcade-btn px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all text-white/80 hover:text-white';
+      } else {
+        body.className = 'theme-newyear bg-pattern-washi relative min-h-screen flex flex-col';
+        nyView.classList.remove('hidden');
+        bdayView.classList.add('hidden');
+        tabN.className = 'arcade-btn px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all bg-gradient-to-r from-red-600 to-amber-500 text-white shadow';
+        tabB.className = 'arcade-btn px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all text-white/80 hover:text-white';
+        renderZodiacGrid();
+      }
+      applyCardTexts();
+      syncShareModalModeUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applyCardTexts() {
+      const toText = state.recipient.trim();
+      const fromText = state.sender.trim();
+      const msgText = state.message.trim();
+
+      // 誕生日テキスト反映
+      document.getElementById('bdayTeaserText').textContent = toText
+        ? `${toText}へ 特別なプレゼントが届いています`
+        : 'あなた宛の特別なプレゼントが届いています';
+      document.getElementById('bdayRecipientDisplay').textContent = toText || '大切なあなたへ';
+      document.getElementById('bdayMessageDisplay').textContent = msgText ||
+        'いつも笑顔をありがとう！\n素敵な1年になりますように。\nおいしいものをいっぱい食べて、最高にハッピーな誕生日を過ごしてね🎂✨';
+      document.getElementById('bdaySenderDisplay').textContent = fromText ? `— ${fromText}` : '— 心を込めて';
+
+      const ageBadge = document.getElementById('bdayAgeBadge');
+      if (state.age) {
+        document.getElementById('bdayAgeText').textContent = `祝 ${state.age}歳`;
+        ageBadge.classList.remove('hidden');
+      } else {
+        ageBadge.classList.add('hidden');
+      }
+
+      // 新年テキスト反映
+      const yearEtoObj = ZODIAC_DATA.find((z) => z.id === getYearZodiacId(state.year)) || ZODIAC_DATA[7];
+      const etoLabel = `${yearEtoObj.kanji}年（${yearEtoObj.reading.split('・')[0]}）`;
+
+      document.getElementById('nyTeaserText').textContent = toText
+        ? `${toText}へ 新春のお祝い状が届きました`
+        : '新春のお祝い状と十二支が届きました';
+      document.getElementById('nyCoverYear').textContent = state.year;
+      document.getElementById('nyCoverEto').textContent = `${yearEtoObj.kanji}年・十二支`;
+      document.getElementById('nyYearBadge').textContent = `${state.year}年・${etoLabel}`;
+      document.getElementById('nyRecipientDisplay').textContent = toText || '大切なあなたへ';
+      document.getElementById('nyMessageDisplay').textContent = msgText ||
+        '旧年中は大変お世話になりました。\n新しい一年が、笑顔と幸運にあふれた素晴らしい年になりますように。\n今年もどうぞよろしくお願いします！';
+      document.getElementById('nySenderDisplay').textContent = fromText ? `— ${fromText}` : '— 元旦';
+
+      renderZodiacGrid();
+    }
+
+    // =========================================================
+    // 8. LINE共有・URLパラメータ生成・カスタマイズ
+    // =========================================================
+    function openShareModal() {
+      // フォームに現在の値を反映
+      document.getElementById('inputTo').value = state.recipient;
+      document.getElementById('inputFrom').value = state.sender;
+      document.getElementById('inputAge').value = state.age;
+      document.getElementById('inputYear').value = state.year;
+      document.getElementById('inputPinZodiac').value = state.pinZodiac;
+      document.getElementById('inputMsg').value = state.message;
+      syncShareModalModeUI();
+      buildShareUrl();
+      document.getElementById('shareModal').classList.remove('hidden');
+    }
+
+    function setShareMode(m) {
+      switchMode(m);
+      buildShareUrl();
+    }
+
+    function syncShareModalModeUI() {
+      const btnB = document.getElementById('shareModeBday');
+      const btnN = document.getElementById('shareModeNy');
+      const extB = document.getElementById('shareBdayExtras');
+      const extN = document.getElementById('shareNyExtras');
+
+      if (state.mode === 'birthday') {
+        btnB.className = 'py-2 rounded-xl font-bold border border-pink-400 bg-pink-500/30 text-white';
+        btnN.className = 'py-2 rounded-xl font-bold border border-white/15 bg-white/5 text-slate-300';
+        extB.classList.remove('hidden');
+        extN.classList.add('hidden');
+      } else {
+        btnN.className = 'py-2 rounded-xl font-bold border border-amber-400 bg-amber-500/30 text-amber-100';
+        btnB.className = 'py-2 rounded-xl font-bold border border-white/15 bg-white/5 text-slate-300';
+        extN.classList.remove('hidden');
+        extB.classList.add('hidden');
+      }
+    }
+
+    function updateCustomCard() {
+      state.recipient = document.getElementById('inputTo').value;
+      state.sender = document.getElementById('inputFrom').value;
+      state.age = document.getElementById('inputAge').value;
+      state.year = Number(document.getElementById('inputYear').value) || 2027;
+      state.pinZodiac = document.getElementById('inputPinZodiac').value;
+      state.message = document.getElementById('inputMsg').value;
+      applyCardTexts();
+      buildShareUrl();
+    }
+
+    function buildShareUrl() {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      const params = new URLSearchParams();
+      params.set('mode', state.mode);
+      params.set('view', '1');
+      if (state.recipient.trim()) params.set('to', state.recipient.trim());
+      if (state.sender.trim()) params.set('from', state.sender.trim());
+      if (state.message.trim()) params.set('msg', state.message.trim());
+      if (state.mode === 'birthday' && state.age) params.set('age', state.age);
+      if (state.mode === 'newyear') {
+        params.set('year', String(state.year));
+        if (state.pinZodiac) params.set('eto', state.pinZodiac);
+      }
+
+      const finalUrl = `${base}?${params.toString()}`;
+      document.getElementById('generatedUrlInput').value = finalUrl;
+
+      // ローカルファイル・srcdocなどのプレビュー環境なら親切な警告表示
+      const isPublicHttp = /^https?:\/\/(?!localhost|127\.0\.0\.1)/i.test(base);
+      const warn = document.getElementById('localUrlWarning');
+      if (isPublicHttp) {
+        warn.classList.add('hidden');
+      } else {
+        warn.classList.remove('hidden');
+      }
+      return finalUrl;
+    }
+
+    // iFrame安全なクリップボードコピー（document.execCommand使用）
+    function copyShareUrl() {
+      const input = document.getElementById('generatedUrlInput');
+      const url = buildShareUrl();
+      input.value = url;
+      try {
+        input.focus();
+        input.select();
+        input.setSelectionRange(0, 99999);
+        const ok = document.execCommand('copy');
+        showToast(ok ? '📋 専用URLをコピーしました！LINEに貼り付けて送れます' : 'URL欄を長押ししてコピーしてください');
+      } catch (e) {
+        showToast('URL欄を長押ししてコピーしてください');
+      }
+    }
+
+    // LINE送信スキーム起動
+    function sendViaLine() {
+      const url = buildShareUrl();
+      const to = state.recipient.trim();
+      const intro = state.mode === 'birthday'
+        ? `${to ? to + 'へ、' : ''}お誕生日のサプライズカードを作ったよ🎁 タップして開いてみてね！`
+        : `${to ? to + 'へ、' : ''}${state.year}年の新年お祝いカード（十二支入り！）を送るね🎍 タップして見てみてね！`;
+      const text = `${intro}\n${url}`;
+      const lineShareUrl = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
+      window.open(lineShareUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    // 現在のHTML自体を保存（Netlify Drop等で即公開可能）
+    function downloadHtmlFile() {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('📥 index.html を保存しました！');
+      } catch (e) {
+        showToast('保存に失敗しました');
+      }
+    }
+
+    // =========================================================
+    // 9. モーダル＆トースト共通処理
+    // =========================================================
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function handleBackdropClick(event, id) {
+      if (event.target && event.target.id === id) {
+        closeModal(id);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+      }, 2600);
+    }
+
+    // URLパラメータの読み込み
+    function loadParamsFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const mode = params.get('mode');
+        if (mode === 'newyear' || mode === 'birthday') {
+          state.mode = mode;
+        }
+        if (params.get('to')) state.recipient = params.get('to');
+        if (params.get('from')) state.sender = params.get('from');
+        if (params.get('msg')) state.message = params.get('msg');
+        if (params.get('age')) state.age = params.get('age');
+        if (params.get('year')) state.year = Number(params.get('year')) || 2027;
+        if (params.get('eto')) state.pinZodiac = params.get('eto');
+        if (params.get('view') === '1') {
+          state.viewOnly = true;
+          // 相手が開いたときは「贈る」ボタンをさりげない表記に変更
+          document.getElementById('shareBtnLabel').textContent = '自分も作る';
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // 10. 初期化
+    // =========================================================
+    window.addEventListener('resize', resizeFxCanvas);
+
+    window.addEventListener('load', () => {
+      resizeFxCanvas();
+      loadParamsFromUrl();
+      switchMode(state.mode);
+      animateFx();
+    });
+  </script>
+</body>
+</html>
