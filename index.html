@@ -2111,6 +2111,8 @@
         if (params.get('eto')) state.pinZodiac = params.get('eto');
         if (params.get('view') === '1') {
           state.viewOnly = true;
+          // 受け取った人には誕生日／新年の切替を見せない（右側ボタンの位置は保つ）
+          document.getElementById('modeSwitcher').style.visibility = 'hidden';
           // 相手が開いたときは「贈る」ボタンをさりげない表記に変更
           document.getElementById('shareBtnLabel').textContent = '自分も作る';
         }
