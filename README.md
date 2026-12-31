@@ -4,15 +4,15 @@
 
 ## [▶ カードを作る・開く](https://conmmitmentman.github.io/present_foryou/)
 
-| カード | できること | 見本 |
-|---|---|---|
-| 🎂 誕生日 | プレゼントを開ける、ロウソクを吹き消す、風船を飛ばす | [開く](https://conmmitmentman.github.io/present_foryou/?mode=birthday&view=1) |
-| 🎍 新年・十二支 | 初日の出、十二支の開運メッセージ、おみくじ | [開く](https://conmmitmentman.github.io/present_foryou/?mode=newyear&view=1) |
+| カード | できること | 見本 | 3D版の見本 |
+|---|---|---|---|
+| 🎂 誕生日 | プレゼントを開ける、ロウソクを吹き消す、風船を飛ばす | [開く](https://conmmitmentman.github.io/present_foryou/#mode=birthday&view=1) | [開く](https://conmmitmentman.github.io/present_foryou/3d.html#mode=birthday&view=1) |
+| 🎍 新年・十二支 | 初日の出、十二支の開運メッセージ、おみくじ | [開く](https://conmmitmentman.github.io/present_foryou/#mode=newyear&view=1) | [開く](https://conmmitmentman.github.io/present_foryou/3d.html#mode=newyear&view=1) |
 
 ## 贈り方
 
 1. [カードのページ](https://conmmitmentman.github.io/present_foryou/)を開き、右上の「LINEで贈る」を押す
-2. 誕生日か新年を選び、名前とメッセージを入れる
+2. 誕生日か新年を選び、名前とメッセージを入れる（3D版にするときは「3Dバージョンで送る」にチェック）
 3. 「LINEで送る」を押すか、「URLをコピー」で専用リンクを送る
 
 > [!NOTE]
@@ -22,4 +22,5 @@
 
 ## ファイル
 
-- `index.html`: カード本体。この1ファイルだけで動きます。
+- `index.html`: 通常版のカードと、カードを作る画面
+- `3d.html`: 3D版のカード
