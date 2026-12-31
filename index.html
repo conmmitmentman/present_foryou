@@ -840,6 +840,12 @@
           </div>
         </div>
 
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-300 cursor-pointer">
+          <input id="input3d" type="checkbox" onchange="buildShareUrl()" class="w-4 h-4 accent-emerald-500">
+          3Dバージョンで送る
+          <a href="3d.html" target="_blank" class="underline text-emerald-300">見本</a>
+        </label>
+
         <!-- お相手の名前 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -1982,7 +1988,8 @@
     }
 
     function buildShareUrl() {
-      const base = window.location.href.split('?')[0].split('#')[0];
+      const page = window.location.href.split('?')[0].split('#')[0];
+      const base = document.getElementById('input3d').checked ? page.replace(/[^/]*$/, '3d.html') : page;
       const params = new URLSearchParams();
       params.set('mode', state.mode);
       params.set('view', '1');
