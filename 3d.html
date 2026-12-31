@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3Dサプライズお祝いカード</title>
+<meta name="description" content="タップすると飛び出す、3Dの誕生日＆新年カード。">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@800&family=Zen+Maru+Gothic:wght@500;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font-family: 'Zen Maru Gothic', sans-serif; font-weight: 500; color: #fff; background: radial-gradient(circle at 50% 35%, #6b2a96, #1b1138 60%, #0e0921); }
+  body.ny { background: radial-gradient(circle at 50% 40%, #a13a1c, #4a0f15 50%, #120507); }
+  canvas { position: fixed; inset: 0; touch-action: none; }
+  header, main { position: fixed; left: 0; right: 0; padding: 12px; pointer-events: none; text-align: center; }
+  header { top: 0; }
+  main { bottom: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  nav { display: flex; gap: 8px; justify-content: flex-end; }
+  #tabs { display: flex; gap: 8px; margin-right: auto; }
+  a, button { pointer-events: auto; font: 900 14px 'Zen Maru Gothic', sans-serif; color: #fff; text-decoration: none; background: #0007; border: 1px solid #fff5; border-radius: 99px; padding: 10px 14px; cursor: pointer; }
+  a[aria-current] { background: #db2777; }
+  .ny a[aria-current] { background: #b91c1c; }
+  h1 { margin: 18px 0 0; font-size: clamp(24px, 6vw, 42px); line-height: 1.3; text-shadow: 0 3px 14px #000b; overflow-wrap: anywhere; }
+  .ny h1 { font-family: 'Shippori Mincho', serif; color: #fde68a; }
+  h1 small { display: block; white-space: pre-line; font-size: .6em; color: #fff; }
+  @media (min-aspect-ratio: 5/4) { h1 { margin-left: 3vw; max-width: 30vw; text-align: left; } }
+  #open { font-size: 18px; padding: 16px 30px; border: 0; color: #3b0764; background: linear-gradient(90deg, #fcd34d, #facc15); box-shadow: 0 8px 26px #facc1566; }
+  #msg { pointer-events: auto; max-width: 560px; max-height: 26vh; overflow: auto; margin: 0 auto 10px; padding: 12px 18px; border-radius: 18px; background: #0009; border: 1px solid #fff3; font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+  #msg b { display: block; text-align: right; color: #fcd34d; font-size: 13px; }
+  #acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  p { margin: 8px 0 0; font-size: 12px; color: #fffc; }
+  dialog { width: min(340px, 90vw); border: 4px solid #b91c1c; border-radius: 20px; padding: 22px; text-align: center; color: #292524; background: #fffdf5; }
+  dialog::backdrop { background: #0009; }
+  dialog h2 { margin: 0 0 10px; font: 800 40px 'Shippori Mincho', serif; color: #b91c1c; }
+  dialog div { line-height: 1.7; margin-bottom: 16px; }
+  dialog button { background: #991b1b; }
+  #wait { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="wait">3Dを読み込み中…<a id="flat" href="./">表示されないときは通常版を開く</a></div>
+<header>
+  <nav>
+    <span id="tabs"><a href="#mode=birthday">🎂 誕生日</a><a href="#mode=newyear">🎍 新年</a></span>
+    <button id="sound" type="button" aria-label="サウンド切替">🔊</button>
+    <a id="make" href="./">カードを作る</a>
+  </nav>
+  <h1 id="title"></h1>
+</header>
+<main hidden>
+  <button id="open" type="button"></button>
+  <div id="after" hidden><div id="msg"></div><div id="acts"></div></div>
+  <p id="hint">ドラッグで回せます</p>
+</main>
+<dialog id="dlg"><h2></h2><div></div><button type="button">閉じる</button></dialog>
+<script>document.getElementById('flat').href = './' + location.hash; addEventListener('hashchange', () => location.reload());</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ---- リンクの内容（通常版 index.html と同じ項目） ----
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.hash.slice(1) || location.search);
+const ny = q.get('mode') === 'newyear';
+const year = Number(q.get('year')) || 2027;
+const to = (q.get('to') || '').trim();
+document.body.classList.toggle('ny', ny);
+$('tabs').children[ny ? 1 : 0].setAttribute('aria-current', 'page');
+if (q.get('view') === '1') { $('tabs').style.visibility = 'hidden'; $('make').textContent = '自分も作る'; }
+
+const heading = (big, small) => { $('title').textContent = big; const s = document.createElement('small'); s.textContent = small; $('title').append(s); };
+heading(to ? `${to}へ` : 'あなたへ', ny ? '新春のお祝いが届きました' : '特別なプレゼントが届いています');
+$('open').textContent = ny ? '🌅 タップして扉を開く' : '🎁 タップして開ける';
+$('msg').textContent = q.get('msg') || (ny
+  ? '旧年中は大変お世話になりました。\n新しい一年が、笑顔と幸運にあふれた年になりますように。'
+  : 'いつも笑顔をありがとう！\n最高にハッピーな誕生日を過ごしてね🎂✨');
+const from = document.createElement('b');
+from.textContent = `— ${q.get('from') || (ny ? '元旦' : '心を込めて')}`;
+$('msg').append(from);
+
+const popup = (h, t) => { $('dlg').children[0].textContent = h; $('dlg').children[1].textContent = t; $('dlg').showModal(); };
+$('dlg').onclick = (e) => { if (e.target === $('dlg') || e.target.tagName === 'BUTTON') $('dlg').close(); };
+
+// ---- 音 ----
+let audio, soundOn = true;
+$('sound').onclick = () => { soundOn = !soundOn; $('sound').textContent = soundOn ? '🔊' : '🔇'; };
+function chime(...notes) {
+  if (!soundOn) return;
+  audio ??= new AudioContext();
+  notes.forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.11;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.7);
+  });
+}
+
+// ---- 3Dの土台 ----
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
+sun.position.set(4, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 });
+scene.add(sun);
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enablePan: false, enableDamping: true, minPolarAngle: 0.7, maxPolarAngle: 1.6 });
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+controls.autoRotate = !ny && !calm;
+if (ny) Object.assign(controls, { minAzimuthAngle: -0.9, maxAzimuthAngle: 0.9 });
+
+function resize() {
+  const w = innerWidth, h = innerHeight, tan = Math.tan(Math.PI / 9);
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.setViewOffset(w, h, 0, h * 0.06, w, h); // 下のメッセージ欄に隠れないよう少し上に映す
+  const fit = Math.max(ny ? 15 : 11, (ny ? 8.4 : 5.6) / 2 / (tan * camera.aspect));
+  Object.assign(controls, { minDistance: fit * 0.6, maxDistance: fit * 1.4 });
+  const dir = camera.position.clone().sub(controls.target);
+  if (!dir.lengthSq()) dir.set(0, 0.36, 1);
+  camera.position.copy(controls.target).add(dir.setLength(fit));
+}
+controls.target.set(0, 1.2, 0); camera.position.copy(controls.target);
+resize(); addEventListener('resize', resize);
+
+const mat = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o });
+const gold = mat('#f5b82e', { metalness: 0.9, roughness: 0.25 });
+const put = (parent, geo, m, x = 0, y = 0, z = 0) => {
+  const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m);
+  o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o;
+};
+const group = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const ball = (r) => new THREE.SphereGeometry(r, 28, 20);
+const cyl = (a, b, h, n = 48) => new THREE.CylinderGeometry(a, b, h, n);
+const box = (x, y, z, r = 0.06) => new RoundedBoxGeometry(x, y, z, 4, r);
+const ring = (r, t) => new THREE.TorusGeometry(r, t, 14, 64);
+const textTexture = (size, draw) => {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; draw(g);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+
+const tweens = [];
+const tween = (sec, step, done) => tweens.push({ t: 0, sec, step, done });
+const bounce = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+const pop = (o, sec = 0.9) => { o.visible = true; tween(sec, (k) => o.scale.setScalar(Math.max(0.001, bounce(k)))); };
+const loops = []; // 毎フレーム動かすもの
+
+// ---- 紙吹雪・花火 ----
+const N = 420, bits = [];
+const paper = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.13, 0.08), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), N);
+paper.frustumCulled = false; scene.add(paper);
+const dummy = new THREE.Object3D(), tint = new THREE.Color();
+let next = 0;
+for (let i = 0; i < N; i++) { bits.push({ life: 0 }); dummy.scale.setScalar(0); dummy.updateMatrix(); paper.setMatrixAt(i, dummy.matrix); paper.setColorAt(i, tint); }
+const colors = ny ? ['#fde047', '#f59e0b', '#ef4444', '#ffffff'] : ['#f472b6', '#facc15', '#38bdf8', '#a78bfa', '#34d399', '#ffffff'];
+function burst(x, y, z, n = 110, speed = 6, gravity = 5) {
+  for (; n--; next = (next + 1) % N) {
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(speed * (0.4 + Math.random() * 0.6));
+    if (gravity > 2) v.y = Math.abs(v.y) + 1.5;
+    bits[next] = { p: new THREE.Vector3(x, y, z), v, gravity, life: 2.6, spin: Math.random() * 9 };
+    paper.setColorAt(next, tint.set(colors[n % colors.length]));
+  }
+  paper.instanceColor.needsUpdate = true;
+}
+loops.push((dt) => {
+  bits.forEach((b, i) => {
+    if (b.life <= 0) return;
+    b.life -= dt; b.v.y -= b.gravity * dt; b.v.multiplyScalar(1 - 0.9 * dt); b.p.addScaledVector(b.v, dt);
+    dummy.position.copy(b.p); dummy.rotation.set(b.life * b.spin, b.life * 4, b.spin);
+    dummy.scale.setScalar(Math.max(0, Math.min(1, b.life))); dummy.updateMatrix(); paper.setMatrixAt(i, dummy.matrix);
+  });
+  paper.instanceMatrix.needsUpdate = true;
+});
+
+// ---- 舞っている光の粒 ----
+const dust = new THREE.Points(
+  new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 540 }, (_, i) => (Math.random() - (i % 3 === 1 ? 0.2 : 0.5)) * 14), 3)),
+  new THREE.PointsMaterial({ color: ny ? '#fcd34d' : '#f9a8d4', size: 0.05, transparent: true, opacity: 0.75 }));
+scene.add(dust); if (!calm) loops.push((dt) => { dust.rotation.y += dt * 0.03; });
+
+const action = (text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = fn; $('acts').append(b); return b; };
+const tappable = (o, fn) => { o.userData.tap = fn; };
+let reveal;
+
+// ================= 誕生日 =================
+function birthday() {
+  put(scene, cyl(2.3, 2.5, 0.3), '#4c1d78', 0, -0.15, 0);
+  put(scene, ring(2.32, 0.05), gold).rotation.x = Math.PI / 2;
+
+  const gift = group(), lid = group(gift);
+  const pink = mat('#e0307f', { roughness: 0.35 });
+  put(gift, box(2, 1.5, 2), pink, 0, 0.75, 0);
+  put(gift, box(0.36, 1.5, 2.04, 0.02), gold, 0, 0.76, 0); put(gift, box(2.04, 1.5, 0.36, 0.02), gold, 0, 0.76, 0);
+  lid.position.y = 1.65;
+  put(lid, box(2.24, 0.46, 2.24), mat('#f4538f', { roughness: 0.35 }));
+  put(lid, box(0.36, 0.48, 2.28, 0.02), gold); put(lid, box(2.28, 0.48, 0.36, 0.02), gold);
+  for (const s of [-1, 1]) { const loop = put(lid, ring(0.34, 0.1), gold, s * 0.36, 0.48, 0); loop.scale.y = 0.7; loop.rotation.z = s * 0.45; }
+  put(lid, ball(0.17), gold, 0, 0.4, 0);
+  loops.push((dt, t) => { if (gift.visible && !calm) gift.rotation.z = Math.sin(t * 5) * 0.03 * Math.max(0, Math.sin(t * 1.3)); });
+
+  const cake = group(); cake.visible = false;
+  put(cake, cyl(1.75, 1.6, 0.1), mat('#ffffff', { roughness: 0.2 }), 0, 0.05, 0);
+  put(cake, cyl(1.35, 1.35, 0.8), '#fbd38d', 0, 0.5, 0); put(cake, cyl(1.4, 1.4, 0.18), '#fff5f7', 0, 0.92, 0);
+  put(cake, cyl(0.88, 0.88, 0.65), '#f9a8d4', 0, 1.32, 0); put(cake, cyl(0.93, 0.93, 0.16), '#ffffff', 0, 1.68, 0);
+  for (let i = 0; i < 24; i++) {
+    const a = i / 24 * Math.PI * 2, d = 0.14 + (i * 7 % 5) * 0.03;
+    put(cake, ball(0.17), '#fff5f7', Math.cos(a) * 1.29, 0.84 - d, Math.sin(a) * 1.29).scale.set(1, 1.5, 0.9);
+    if (i % 2) put(cake, ball(0.12), '#ffffff', Math.cos(a) * 0.85, 1.62 - d * 0.7, Math.sin(a) * 0.85).scale.y = 1.5;
+    if (i % 3 === 0) { const b = put(cake, new THREE.ConeGeometry(0.13, 0.24, 20), mat('#e11d48', { roughness: 0.3 }), Math.cos(a) * 1.14, 1.12, Math.sin(a) * 1.14); put(b, ball(0.125), b.material, 0, -0.12, 0); }
+  }
+  const flames = group(cake);
+  ['#60a5fa', '#f472b6', '#34d399'].forEach((c, i) => {
+    const a = i / 3 * Math.PI * 2 + 0.5, x = Math.cos(a) * 0.45, z = Math.sin(a) * 0.45;
+    put(cake, cyl(0.07, 0.07, 0.6), c, x, 2.05, z); put(cake, cyl(0.012, 0.012, 0.1), '#222222', x, 2.4, z);
+    const f = put(flames, ball(0.1), new THREE.MeshBasicMaterial({ color: '#ffb52e' }), x, 2.55, z); f.scale.y = 1.9; f.castShadow = false;
+    const core = put(f, ball(0.055), new THREE.MeshBasicMaterial({ color: '#fff7d6' }), 0, -0.02, 0.05); core.castShadow = false;
+  });
+  const glow = new THREE.PointLight('#ffb347', 9, 7); glow.position.set(0, 2.9, 0); flames.add(glow);
+  loops.push((dt, t) => flames.children.forEach((f, i) => { if (f.isMesh) f.scale.y = 1.9 + Math.sin(t * 13 + i * 2) * 0.25; else f.intensity = 9 + Math.sin(t * 17) * 1.5; }));
+
+  const balloons = group();
+  function fly() {
+    chime(659, 880);
+    for (let i = 0; i < 12; i++) {
+      const b = group(balloons), a = Math.random() * 6.3, r = 2.2 + Math.random() * 1.8;
+      const m = mat(colors[i % 5], { roughness: 0.12 });
+      put(b, ball(0.36), m).scale.y = 1.2; put(b, new THREE.ConeGeometry(0.07, 0.1, 12), m, 0, -0.46, 0);
+      put(b, cyl(0.008, 0.008, 1, 6), '#ffffff', 0, -1, 0);
+      b.position.set(Math.cos(a) * r, -4 - Math.random() * 3, Math.sin(a) * r); b.userData = { up: 1.3 + Math.random(), a };
+    }
+  }
+  loops.push((dt, t) => { for (const b of [...balloons.children]) { b.position.y += b.userData.up * dt; b.position.x += Math.sin(t + b.userData.a) * 0.3 * dt; if (b.position.y > 9) { balloons.remove(b); b.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); } } });
+
+  const blow = action('🕯️ ロウソクを吹き消す', () => {
+    flames.visible = !flames.visible;
+    blow.textContent = flames.visible ? '🕯️ ロウソクを吹き消す' : '🕯️ もう一度火をつける';
+    $('hint').textContent = flames.visible ? 'ドラッグで回せます' : '🌟 願いごとが叶いますように！';
+    if (flames.visible) return chime(659, 880);
+    chime(523, 587, 659, 784, 880, 1047); burst(0, 2.6, 0);
+  });
+  action('🎈 風船', fly);
+  action('🎊 クラッカー', () => { chime(523, 659, 784, 1047); burst(-1.6, 0.6, 1); burst(1.6, 0.6, 1); });
+  tappable(cake, () => blow.click()); tappable(gift, () => $('open').click());
+
+  reveal = () => {
+    heading(to || '大切なあなたへ', 'お誕生日おめでとう！' + (q.get('age') ? `\n👑 祝 ${q.get('age')}歳` : ''));
+    chime(523, 659, 784, 1047); burst(0, 1.8, 0, 200, 8);
+    tween(0.8, (k) => { lid.position.y = 1.65 + k * 4; lid.rotation.set(k * 2, 0, k * 3); lid.scale.setScalar(1 - k * 0.95); });
+    tween(0.7, (k) => gift.scale.setScalar(Math.max(0.001, 1 - k * k)), () => { gift.visible = false; pop(cake); fly(); });
+  };
+}
+
+// ================= 新年・十二支 =================
+const ETO = [
+  ['rat', '子', 'ねずみ', '新しい趣味や学びを始めると吉。ひらめいたメモを残しておくと大きな実りに！'],
+  ['ox', '丑', 'うし', '焦らず自分のペースを守るだけで運気が右肩上がり。'],
+  ['tiger', '寅', 'とら', '迷ったときはワクワクする方を選んで大正解！'],
+  ['rabbit', '卯', 'うさぎ', '人とのご縁が大きく広がる年。気になっていた場所に足を運んでみて。'],
+  ['dragon', '辰', 'たつ', '少し高めの目標を口に出して宣言すると、サポートが集まります。'],
+  ['snake', '巳', 'へび', 'お財布やデスク周りをスッキリ整えると金運アップ！'],
+  ['horse', '午', 'うま', 'プチ旅行や散歩で運気がリフレッシュ！'],
+  ['sheep', '未', 'ひつじ', '大切な人との絆が深まり、ほっとできる幸せな時間が訪れます。'],
+  ['monkey', '申', 'さる', '笑い声が幸運を引き寄せるカギ。おしゃべりを思いっきり楽しんで！'],
+  ['rooster', '酉', 'とり', '朝活や早起きが運気をグッと押し上げます。'],
+  ['dog', '戌', 'いぬ', '「ありがとう」を言葉にすると、幸せが2倍になって返ってきます。'],
+  ['boar', '亥', 'いのしし', 'ずっとやってみたかったことに挑戦すると、驚くほどスムーズに進みます。'],
+];
+const KUJI = [['超大吉', 10, '今日はとびきり自分を褒めてあげよう！'], ['大吉', 32, '最初の直感を大事にすると吉。'], ['中吉', 28, '身近な人に「ありがとう」を伝えよう。'], ['小吉', 18, '好きな音楽をかけて気分を上げよう！'], ['吉', 12, '新しい場所へお散歩に出かけよう！']];
+
+// 正面(+z)を向いた干支の人形
+function animal(id, parent) {
+  const g = group(parent);
+  const s = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = put(g, ball(r), c, x, y, z); o.scale.set(sx, sy, sz); return o; };
+  const both = (f) => { f(-1); f(1); };
+  const cone = (r, h, c, x, y, z, rz = 0, rx = 0) => { const o = put(g, new THREE.ConeGeometry(r, h, 20), c, x, y, z); o.rotation.set(rx, 0, rz); return o; };
+  const c = { rat: '#a9b6c6', ox: '#fafafa', tiger: '#f98f2b', rabbit: '#ffffff', dragon: '#12a672', snake: '#9bd236', horse: '#a8581c', sheep: '#fff3d1', monkey: '#8a4a1d', rooster: '#ffffff', dog: '#eda02f', boar: '#84451b' }[id];
+  if (id === 'snake') { for (let i = 0; i < 3; i++) put(g, ring(0.3 - i * 0.05, 0.1), c, 0, 0.1 + i * 0.15, 0).rotation.x = Math.PI / 2; }
+  else { s(0.3, c, 0, 0.28, 0, 1, 1, 0.9); both((k) => s(0.09, c, k * 0.15, 0.06, 0.2, 1, 0.8, 1.3)); }
+  s(0.34, c, 0, 0.78, 0.04, 1.05, 0.95, 0.95);
+  both((k) => { s(0.045, '#1c1917', k * 0.13, 0.82, 0.345); s(0.016, '#ffffff', k * 0.13 + 0.015, 0.84, 0.385); if (id !== 'horse') s(0.05, '#fb9db5', k * 0.22, 0.72, 0.3, 1, 0.6, 0.4); });
+  const muzzle = (col, w = 1, y = 0.68) => s(0.15, col, 0, y, 0.3, w, 0.75, 0.8);
+  const nose = (col, y = 0.73, z = 0.42) => s(0.035, col, 0, y, z, 1.3, 0.9, 0.8);
+  const round = (r, inner) => both((k) => { s(r, c, k * 0.26, 1.06, 0, 1, 1, 0.45); s(r * 0.6, inner, k * 0.26, 1.06, r * 0.35, 1, 1, 0.3); });
+  ({
+    rat() { round(0.17, '#fbb6d3'); nose('#f472b6', 0.71, 0.38); },
+    ox() { muzzle('#fbc3d4', 1.4); both((k) => { cone(0.07, 0.24, '#f4d47c', k * 0.22, 1.12, 0, -k * 0.6); s(0.1, '#292524', k * 0.38, 0.92, 0, 1.3, 0.6, 0.5); s(0.022, '#9d174d', k * 0.07, 0.69, 0.42); }); s(0.13, '#292524', 0.15, 0.93, 0.21, 1, 1, 0.6); },
+    tiger() { round(0.11, '#fff3d1'); muzzle('#fff7ed', 1.2); nose('#1c1917'); for (let i = -1; i < 2; i++) s(0.03, '#1c1917', i * 0.08, 1.02, 0.24, 0.6, 2, 0.8); both((k) => [0.66, 0.78].forEach((y) => s(0.03, '#1c1917', k * 0.34, y, 0.12, 0.6, 0.6, 2.4))); },
+    rabbit() { both((k) => { s(0.1, c, k * 0.13, 1.28, 0, 0.85, 2.8, 0.6).rotation.z = -k * 0.15; s(0.06, '#fbb6d3', k * 0.13, 1.28, 0.05, 0.8, 3, 0.4).rotation.z = -k * 0.15; }); nose('#f472b6', 0.74, 0.37); },
+    dragon() { muzzle('#fde68a', 1.4); both((k) => { cone(0.05, 0.34, gold, k * 0.16, 1.2, 0, -k * 0.35); const w = put(g, new THREE.TorusGeometry(0.16, 0.013, 8, 20, 2), gold, k * 0.3, 0.62, 0.34); w.rotation.z = k > 0 ? 0.6 : 0.5; s(0.02, '#065f46', k * 0.05, 0.72, 0.42); }); for (let i = 0; i < 4; i++) cone(0.07, 0.17, '#ef4444', 0, 1.12 - i * 0.24, -0.12 - (i ? 0.2 : 0), 0, -0.7 - i * 0.2); },
+    snake() { cone(0.05, 0.12, gold, 0, 1.14, 0.05); const t = put(g, box(0.035, 0.012, 0.16, 0.005), '#ef4444', 0, 0.66, 0.42); t.rotation.x = 0.3; },
+    horse() { s(0.19, '#f6d9a8', 0, 0.66, 0.29, 1, 0.85, 1.1); both((k) => { cone(0.07, 0.2, c, k * 0.17, 1.13, 0, -k * 0.15); s(0.02, '#451a03', k * 0.07, 0.68, 0.49); }); for (let i = 0; i < 5; i++) s(0.1, '#3b1a08', 0, 1.13 - i * 0.14, 0.05 - Math.min(i, 2) * 0.17); },
+    sheep() { for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; s(0.14, '#ffffff', Math.cos(a) * 0.33, 0.8 + Math.sin(a) * 0.31, -0.05); s(0.13, '#ffffff', Math.cos(a) * 0.27, 0.3 + Math.sin(a) * 0.18, 0.08); } s(0.17, '#ffffff', 0, 1.08, 0.12); both((k) => put(g, new THREE.TorusGeometry(0.12, 0.05, 12, 24, 4.6), '#d99a2b', k * 0.42, 0.86, 0.12).rotation.y = k * 0.9); nose('#92400e', 0.73, 0.36); },
+    monkey() { both((k) => { s(0.12, c, k * 0.37, 0.8, 0, 0.8, 1, 0.5); s(0.07, '#fbe3b8', k * 0.37, 0.8, 0.05, 0.8, 1, 0.5); s(0.15, '#fbe3b8', k * 0.11, 0.84, 0.225, 1, 1, 0.75); }); s(0.2, '#fbe3b8', 0, 0.69, 0.22, 1.1, 0.75, 0.85); nose('#78350f', 0.74, 0.39); },
+    rooster() { for (let i = -1; i < 2; i++) s(0.09, '#ef4444', 0, 1.14 - Math.abs(i) * 0.03, i * 0.11 + 0.05, 0.6, 1.2, 1); const b = cone(0.07, 0.17, '#f59e0b', 0, 0.74, 0.43); b.rotation.x = Math.PI / 2; s(0.05, '#ef4444', 0, 0.62, 0.37, 0.8, 1.3, 0.8); both((k) => s(0.17, '#ffe8e8', k * 0.27, 0.3, 0, 0.4, 0.9, 1)); },
+    dog() { both((k) => cone(0.11, 0.24, '#c97a16', k * 0.22, 1.1, 0, -k * 0.25)); muzzle('#fff7e0', 1.15); nose('#1c1917', 0.75); s(0.04, '#fb7185', 0, 0.6, 0.38, 1, 1.3, 0.6); },
+    boar() { both((k) => { cone(0.09, 0.19, '#5c2c0c', k * 0.23, 1.08, 0, -k * 0.4); cone(0.03, 0.13, '#ffffff', k * 0.15, 0.68, 0.37); s(0.024, '#7f1d3a', k * 0.045, 0.7, 0.465); }); put(g, cyl(0.12, 0.14, 0.18), '#fda4af', 0, 0.7, 0.37).rotation.x = Math.PI / 2; },
+  })[id]();
+  return g;
+}
+
+function newyear() {
+  const red = mat('#c81e1e', { roughness: 0.4 });
+  // 鳥居の扉
+  const gate = group(), doors = [];
+  for (const k of [-1, 1]) {
+    put(gate, cyl(0.17, 0.2, 4.6), red, k * 2.35, 2.1, 0);
+    const d = group(gate); d.position.set(k * 2.1, 0, 0); doors.push(d);
+    put(d, box(2.08, 3.7, 0.12), '#fdf0c4', -k * 1.05, 1.75, 0);
+    for (let i = 0; i < 6; i++) put(d, box(1.9, 0.025, 0.14, 0.01), '#d9a441', -k * 1.05, 0.3 + i * 0.58, 0);
+    put(d, box(2.08, 0.16, 0.16, 0.03), red, -k * 1.05, 1.75, 0.01);
+  }
+  put(gate, box(5.4, 0.26, 0.3), red, 0, 3.85, 0); put(gate, box(6.2, 0.32, 0.42), red, 0, 4.5, 0); put(gate, box(6.4, 0.12, 0.5), '#292524', 0, 4.72, 0);
+  const seal = put(gate, cyl(0.8, 0.8, 0.12), gold, 0, 1.75, 0.16); seal.rotation.x = Math.PI / 2;
+  put(seal, new THREE.CircleGeometry(0.72, 48), new THREE.MeshBasicMaterial({ map: textTexture(512, (g) => { g.fillStyle = '#9f1717'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#fde68a'; g.font = '800 100px "Shippori Mincho",serif'; g.fillText('賀正', 256, 175); g.font = '800 150px "Shippori Mincho",serif'; g.fillText(year, 256, 320); }) }), 0, 0.07, 0).rotation.x = -Math.PI / 2;
+  tappable(gate, () => $('open').click());
+
+  // 富士山と初日の出
+  const far = group(); far.visible = false; far.position.set(0, -1.6, -13);
+  const fuji = new THREE.LatheGeometry(Array.from({ length: 30 }, (_, i) => new THREE.Vector2(0.75 + 7.5 * (1 - i / 29) ** 1.7, 5.6 * i / 29)), 96);
+  const pos = fuji.attributes.position, col = [];
+  for (let i = 0; i < pos.count; i++) { const a = Math.atan2(pos.getZ(i), pos.getX(i)); tint.set(pos.getY(i) > 3.7 + Math.sin(a * 9) * 0.35 + Math.sin(a * 23) * 0.2 ? '#ffffff' : '#27408b'); col.push(tint.r, tint.g, tint.b, Math.min(1, pos.getY(i) / 2.2)); } // すそは霞ませる
+  fuji.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  put(far, fuji, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, transparent: true })).receiveShadow = false;
+  const hi = group(far); hi.position.set(0, 0, -4);
+  put(hi, ball(2.3), new THREE.MeshBasicMaterial({ color: '#ff5a2b' }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, blending: THREE.AdditiveBlending, map: textTexture(256, (g) => { const r = g.createRadialGradient(128, 128, 20, 128, 128, 128); r.addColorStop(0, '#ffb03acc'); r.addColorStop(1, '#ff6a0000'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }) }));
+  halo.scale.setScalar(13); hi.add(halo);
+  for (const [x, y] of [[-6, 2], [6.5, 2.8], [-7.5, 4.6]]) for (let i = 0; i < 4; i++) put(far, ball(0.7), '#fff0cf', x + i * 0.8 - 1.2, y + (i % 2) * 0.2, 3).scale.set(1.2, 0.5, 0.6);
+
+  // 舞台・鏡餅・十二支
+  const stage = group(); stage.visible = false;
+  put(stage, cyl(3.5, 3.7, 0.3), '#7a1118', 0, -0.15, 0); put(stage, ring(3.52, 0.06), gold).rotation.x = Math.PI / 2;
+  const mochi = mat('#fffaf0', { roughness: 0.7 });
+  put(stage, box(1.5, 0.75, 1.5), '#d9a05b', 0, 0.38, 0); put(stage, box(1.9, 0.12, 1.9), '#e8b878', 0, 0.8, 0);
+  put(stage, ball(0.75), mochi, 0, 1.18, 0).scale.y = 0.45; put(stage, ball(0.55), mochi, 0, 1.68, 0).scale.y = 0.45;
+  put(stage, ball(0.24), '#f97316', 0, 2.08, 0); put(stage, box(0.3, 0.02, 0.14, 0.01), '#15803d', 0.12, 2.32, 0).rotation.z = 0.4;
+  const parade = group(stage), main = (((year - 4) % 12) + 12) % 12;
+  ETO.forEach(([id, kanji, name, fortune], i) => {
+    const a = (i - main) / 12 * Math.PI * 2, seat = group(parade), star = i === main, mine = id === q.get('eto');
+    seat.position.set(Math.sin(a) * 2.75, 0, Math.cos(a) * 2.75); seat.rotation.y = a;
+    put(seat, box(0.95, 0.4, 0.62), star ? gold : mine ? '#db2777' : red, 0, 0.2, 0);
+    const plate = put(seat, new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ transparent: true, map: textTexture(128, (g) => { g.fillStyle = star ? '#7f1d1d' : '#fff7d6'; g.font = '800 104px "Shippori Mincho",serif'; g.fillText(kanji, 64, 68); }) }), 0, 0.2, 0.315);
+    plate.castShadow = false;
+    const doll = animal(id, seat); doll.position.y = 0.4; doll.scale.setScalar(star ? 1.15 : 0.92);
+    tappable(seat, () => {
+      chime(659, 880); tween(0.6, (k) => { doll.position.y = 0.4 + Math.sin(k * Math.PI) * 0.7; doll.rotation.y = k * Math.PI * 2; });
+      setTimeout(() => popup(`${kanji}（${name}）`, `${star ? `✨ ${year}年の主役！\n` : ''}${mine ? '★ あなたの干支\n' : ''}${fortune}`), 550);
+    });
+  });
+  let turning = 0;
+  loops.push((dt) => { if (!calm && !$('dlg').open) { turning = Math.min(1, turning + (stage.visible ? dt * 0.2 : 0)); parade.rotation.y -= dt * 0.16 * turning; } });
+
+  // おみくじ
+  const tube = group(); tube.visible = false; tube.position.set(0, 1.4, 4.2);
+  put(tube, cyl(0.42, 0.42, 1.3, 6), red); for (const y of [-0.6, 0.6]) put(tube, cyl(0.45, 0.45, 0.12, 6), gold, 0, y, 0);
+  const stick = put(tube, cyl(0.045, 0.045, 1.2, 8), '#f6dfae', 0, 0, 0);
+  const draw = action('🔮 おみくじ', () => {
+    draw.disabled = true; chime(392, 440, 392, 440, 784, 1047); tube.visible = true;
+    tween(1.5, (k) => {
+      tube.scale.setScalar(Math.min(1, k * 6)); tube.rotation.z = k < 0.65 ? Math.sin(k * 45) * 0.45 : 0; stick.position.y = Math.max(0, k - 0.65) * 2.6;
+    }, () => {
+      let r = Math.random() * 100; const [rank, , tip] = KUJI.find((o) => (r -= o[1]) < 0) || KUJI[1];
+      tube.visible = false; draw.disabled = false; popup(rank, tip); if (rank.includes('大吉')) burst(0, 2, 3, 160, 7);
+    });
+  });
+  const fire = () => [0, 350, 700, 1050].forEach((ms, i) => setTimeout(() => { chime(440 + i * 110); burst((i % 2 ? 1 : -1) * (1 + Math.random() * 1.6), 4 + Math.random() * 1.4, -2, 100, 4.5, 0.8); }, ms));
+  action('🎆 花火', fire);
+
+  reveal = () => {
+    heading('謹賀新年', `${to || '大切なあなた'}へ　${year}年・${ETO[main][1]}年`);
+    $('hint').textContent = '干支をタップすると開運ヒント・ドラッグで回せます';
+    chime(294, 392, 440, 523, 587, 784); burst(0, 2, 1, 160, 7);
+    tween(0.4, (k) => seal.scale.setScalar(Math.max(0.001, 1 - k)));
+    tween(1.1, (k) => { const e = k * k * (3 - 2 * k); doors[0].rotation.y = e * 2; doors[1].rotation.y = -e * 2; }, () => {
+      pop(stage); far.visible = true; fire();
+      doors.forEach((d) => { d.visible = false; });
+      tween(1, (k) => { gate.position.z = -5 * k; });
+      tween(3, (k) => { hi.position.y = -1 + 6.4 * (1 - (1 - k) ** 3); });
+    });
+  };
+}
+
+(ny ? newyear : birthday)();
+
+$('open').onclick = () => { if ($('open').hidden) return; $('open').hidden = true; $('after').hidden = false; reveal(); };
+
+// タップ（ドラッグと区別）
+let down;
+const ray = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
+  for (const hit of ray.intersectObjects(scene.children)) {
+    let o = hit.object, shown = true, tap;
+    for (; o; o = o.parent) { shown &&= o.visible; tap ??= o.userData.tap; }
+    if (shown && tap) return tap();
+  }
+});
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  for (const w of [...tweens]) { w.t += dt; w.step(Math.min(1, w.t / w.sec)); if (w.t >= w.sec) { tweens.splice(tweens.indexOf(w), 1); w.done?.(); } }
+  loops.forEach((f) => f(dt, t));
+  controls.update(); renderer.render(scene, camera);
+});
+$('wait').remove(); document.querySelector('main').hidden = false;
+</script>
+</body>
+</html>
