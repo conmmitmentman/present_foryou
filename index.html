@@ -2006,7 +2006,8 @@
       }
 
       // # より後ろはサーバーに送信されないため、名前や本文を ? ではなく # に入れる
-      const finalUrl = `${base}#${params.toString()}`;
+      // ?v= はリンクごとに変え、端末に残った古いページが使われないようにする
+      const finalUrl = `${base}?v=${Date.now()}#${params.toString()}`;
       document.getElementById('generatedUrlInput').value = finalUrl;
 
       // ローカルファイル・srcdocなどのプレビュー環境なら親切な警告表示
